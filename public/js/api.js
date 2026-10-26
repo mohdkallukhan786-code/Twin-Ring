@@ -1,0 +1,1 @@
+window.WinGoApi={async health(){try{const r=await fetch("/api/health",{headers:{Accept:"application/json"}});return await r.json();}catch{return {ok:false,database:"unavailable"};}}};

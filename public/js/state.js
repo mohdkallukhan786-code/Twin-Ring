@@ -1,0 +1,1 @@
+window.WinGoState={modeSeconds:30,activeSelection:null,unitAmount:1,multiplier:1,quantity:1,demoBalance:10000};
