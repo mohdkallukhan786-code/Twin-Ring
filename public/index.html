@@ -1,14 +1,55 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100d19"><title>Twin-Ring — Virtual Demo</title><link rel="stylesheet" href="/styles.css"></head>
-<body><header><a class="brand" href="/">◎ TWIN<span>RING</span></a><b>VIRTUAL COINS · DEMO</b></header><main>
-<section class="hero"><p>✦ TWO RINGS. ONE REVEAL. ✦</p><h1>Trust the <span>reveal.</span></h1><div>A mobile-first prototype where the server generates both outcomes before the rings animate.</div></section>
-<section class="layout"><div class="panel arena"><div class="arena-head"><span>LIVE ARENA</span><span id="round-label">READY FOR ROUND</span></div>
-<div class="rings"><div class="ring outer"><small>OUTER</small><div id="outer-symbol">?</div></div><div class="ring inner"><small>INNER</small><div id="inner-symbol">?</div></div><div class="core">TR</div></div>
-<div id="status">Choose a prediction, then reveal the round.</div><div class="commit">Next round commitment <code id="commitment">Loading…</code></div></div>
-<div class="panel bets"><div class="title"><div><small>YOUR PREDICTIONS</small><h2>Place demo bets</h2></div><span id="bet-count">0 / 4</span></div>
-<label for="client-seed">Client seed</label><input id="client-seed" maxlength="128" value="twin-ring-demo-player"><p class="hint">Change this text to create a different sequence.</p>
-<div id="bet-list">Loading validated bet menu…</div><div class="total">Total virtual stake <strong><span id="total-stake">0</span> VC</strong></div>
-<button id="play-button" disabled>REVEAL ROUND</button><p class="hint center">No deposits or withdrawals. Virtual coins only.</p></div></section>
-<section class="bottom"><div class="panel"><small>HOW IT WORKS</small><h2>Server first. Animation second.</h2><ol><li>Server publishes a cryptographic commitment.</li><li>Both ring positions are generated before animation.</li><li>Inner Ring reveals first, then Outer Ring.</li><li>The seed is revealed so the result can be checked.</li></ol></div><div class="panel"><small>RECENT ROUNDS</small><h2>Verification history</h2><div id="history">No rounds yet.</div></div></section>
-<footer>Prototype v0.1 · Virtual coins only · Not a real-money game.</footer></main>
-<div id="modal" class="modal hidden"><div class="modal-card"><small>ROUND COMPLETE</small><h2 id="modal-title">Round result</h2><div id="modal-result"></div><div id="verify-status"></div><button id="close-modal">OKAY</button></div></div><script src="/app.js"></script></body></html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010"><meta name="description" content="WinGo virtual coin game preview">
+<title>WinGo</title>
+<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/game.css"><link rel="stylesheet" href="/css/betting.css">
+<link rel="stylesheet" href="/css/history.css"><link rel="stylesheet" href="/css/mobile.css">
+</head><body>
+<header class="topbar"><button class="icon-btn" id="menuButton" aria-label="Open menu">☰</button>
+<div class="brand"><span class="brand-mark">W</span><span>Win<span class="gold">Go</span></span></div>
+<button class="wallet-pill" id="walletButton"><span>◆</span><strong id="balanceValue">10,000</strong><small>VC</small></button></header>
+<main class="app-shell">
+<section class="mode-strip" aria-label="Game mode">
+<button class="mode active" data-mode="30">WinGo <b>30sec</b></button><button class="mode" data-mode="60">WinGo <b>1 Min</b></button>
+<button class="mode" data-mode="180">WinGo <b>3 Min</b></button><button class="mode" data-mode="300">WinGo <b>5 Min</b></button></section>
+<section class="round-card panel"><div class="round-info"><div class="round-title">WinGo <span id="modeLabel">30sec</span></div>
+<div class="period-label">Period</div><div class="period-id" id="periodId">DEMO-000001</div>
+<div class="round-note"><span class="live-dot"></span> Virtual coin demo</div></div>
+<div class="timer-box"><div class="timer-caption" id="timerCaption">DEMO TIMER</div>
+<div class="timer-digits" id="timerValue"><span>0</span><span>2</span><i>:</i><span>5</span><span>0</span></div><div class="timer-note">Preview only</div></div></section>
+<section class="quick-actions"><button class="quick-action" data-tab="history"><span class="quick-icon">▤</span><span>Game history</span><b>›</b></button>
+<button class="quick-action" data-tab="chart"><span class="quick-icon">▥</span><span>Chart</span><b>›</b></button><button class="quick-action" data-tab="myhistory"><span class="quick-icon">◷</span><span>My history</span><b>›</b></button></section>
+<section class="panel betting-panel">
+<div class="section-heading"><div><span class="heading-dot green-dot"></span>Select colour</div><span class="muted">Choose your bet</span></div>
+<div class="colour-grid"><button class="colour-bet green" data-bet-type="colour" data-selection="Green">Green</button><button class="colour-bet violet" data-bet-type="colour" data-selection="Violet">Violet</button><button class="colour-bet red" data-bet-type="colour" data-selection="Red">Red</button></div>
+<div class="section-heading number-heading"><div><span class="heading-dot gold-dot"></span>Select number</div><span class="muted">0–9</span></div>
+<div class="number-grid">
+<button class="number-ball red-number" data-bet-type="number" data-selection="0">0<i class="violet-mark"></i></button>
+<button class="number-ball green-number" data-bet-type="number" data-selection="1">1</button><button class="number-ball red-number" data-bet-type="number" data-selection="2">2</button>
+<button class="number-ball green-number" data-bet-type="number" data-selection="3">3</button><button class="number-ball red-number" data-bet-type="number" data-selection="4">4</button>
+<button class="number-ball green-number" data-bet-type="number" data-selection="5">5<i class="violet-mark"></i></button>
+<button class="number-ball red-number" data-bet-type="number" data-selection="6">6</button><button class="number-ball green-number" data-bet-type="number" data-selection="7">7</button>
+<button class="number-ball red-number" data-bet-type="number" data-selection="8">8</button><button class="number-ball green-number" data-bet-type="number" data-selection="9">9</button></div>
+<div class="big-small-grid"><button class="size-bet big-bet" data-bet-type="size" data-selection="Big">Big <small>5–9</small></button><button class="size-bet small-bet" data-bet-type="size" data-selection="Small">Small <small>0–4</small></button></div>
+<div class="section-heading amount-heading"><div><span class="heading-dot gold-dot"></span>Bet amount</div><span class="muted">Virtual coins</span></div>
+<div class="multiplier-row"><button class="multiplier active" data-multiplier="1">X1</button><button class="multiplier" data-multiplier="5">X5</button><button class="multiplier" data-multiplier="10">X10</button><button class="multiplier" data-multiplier="20">X20</button><button class="multiplier" data-multiplier="50">X50</button><button class="multiplier" data-multiplier="100">X100</button></div>
+<div class="amount-row"><span class="amount-label">Amount</span><button class="amount-chip active" data-amount="1">1</button><button class="amount-chip" data-amount="10">10</button><button class="amount-chip" data-amount="100">100</button><button class="amount-chip" data-amount="1000">1000</button></div>
+<div class="quantity-row"><span class="amount-label">Quantity</span><div class="quantity-control"><button id="quantityMinus" aria-label="Decrease quantity">−</button><strong id="quantityValue">1</strong><button id="quantityPlus" aria-label="Increase quantity">+</button></div><button class="random-btn" id="randomButton">↻ Random</button></div>
+<label class="agree-row"><input type="checkbox" id="agreeCheckbox" checked><span>I agree to the <button type="button" class="inline-link" id="rulesButton">Game Rules</button></span></label>
+<div class="bet-summary"><span>Total bet</span><strong><span id="totalBet">1</span> VC</strong></div>
+<div class="bet-actions"><button class="cancel-btn" id="cancelButton">Cancel</button><button class="confirm-btn" id="confirmButton">Confirm</button></div>
+<p class="demo-warning">UI preview only. Bets are not submitted and no coins are deducted in this foundation build.</p>
+</section>
+<section class="panel results-panel" id="resultsPanel"><div class="tabs"><button class="tab active" data-tab="history">Game history</button><button class="tab" data-tab="chart">Chart</button><button class="tab" data-tab="myhistory">My history</button></div>
+<div id="historyContent"><div class="history-head"><span>Period</span><span>Number</span><span>Big/Small</span><span>Colour</span></div><div class="empty-state">Round results will appear here once the server game engine is connected.</div></div></section>
+<section class="panel how-panel"><div class="section-heading"><div><span class="heading-dot gold-dot"></span>How to play</div><span class="muted">Rules & payouts</span></div>
+<div class="rules-grid"><div><b>Green</b><span>2× · 1, 3, 7, 9</span></div><div><b>Red</b><span>2× · 2, 4, 6, 8</span></div><div><b>Violet</b><span>4.5× · 0 or 5</span></div><div><b>Number</b><span>9× · exact result</span></div><div><b>Big</b><span>2× · 5–9</span></div><div><b>Small</b><span>2× · 0–4</span></div></div>
+<p class="rule-footnote">Payout labels represent total credited return, not profit on top of stake. Reference rules include a 2% service fee. Final calculations must be implemented and tested server-side before live betting is enabled.</p></section>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-nav="home"><span>⌂</span>Home</button><button class="nav-item" data-nav="history"><span>▤</span>History</button><button class="nav-item" data-nav="wallet"><span>◆</span>Virtual coins</button><button class="nav-item" data-nav="profile"><span>♙</span>Profile</button></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-symbol">ⓘ</div><h2 id="modalTitle">Game rules</h2><p id="modalText">This foundation preview does not accept bets yet.</p><button class="confirm-btn modal-ok" id="modalOkay">Okay</button></section></div>
+<script src="/js/state.js" defer></script><script src="/js/api.js" defer></script><script src="/js/selection.js" defer></script><script src="/js/navigation.js" defer></script><script src="/js/app.js" defer></script>
+</body></html>
