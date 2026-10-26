@@ -1,25 +1,35 @@
-# Twin-Ring — new project starter
+# WinGo — Phase 1 Modular Foundation
 
-A clean, independent project with a mobile-friendly website, server-side outcome engine, mathematical specification, and automated tests.
+Fresh mobile-first WinGo-style virtual-coin game foundation. It is an independent implementation and does not use the referenced website's private source or assets.
 
 ## Included
-- Two rings, 8 physical segments per ring, 64 equally likely ordered outcomes.
-- Inner: Sun ×3, Moon ×2, Star ×1, Gem ×1, Flame ×1.
-- Outer: Sun ×3, Moon ×2, Star ×1, Lightning ×1, Wave ×1.
-- Cryptographic server-seed commitment, deterministic HMAC-SHA256 outcomes, rejection sampling, and result verification.
-- Bet categories: ring-specific symbol, either-ring symbol, curated combinations, and curated exact pairs.
-- Exact fair multipliers and stake increments that prevent fractional virtual-coin payouts.
-- Mobile-friendly black/gold/violet UI and sequential ring reveal.
-- Virtual coins only. No accounts, deposits, withdrawals, or real-money wagering.
+- Responsive dark/gold UI with 30sec, 1 Min, 3 Min and 5 Min selectors.
+- Number, colour, Big/Small selection, amount/multiplier/quantity controls.
+- Separate HTML, CSS, JS and backend modules.
+- Express security headers, API rate limiting, health endpoint and PostgreSQL helper.
+- Initial database schema for players, admins, settings, virtual-coin requests, ledger, rounds and bets.
+- UI clearly says preview only; bets, countdown, settlement and wallet are NOT live yet.
 
-## Run
-Requires Node.js 20+.
-1. Extract the ZIP.
-2. Open a terminal in this folder.
-3. Run `npm install`
-4. Run `npm test`
-5. Run `npm start`
-6. Open `http://localhost:3000`
+## Run on a computer
+Requires Node.js 20+ and PostgreSQL.
+1. Extract ZIP.
+2. Run `npm install`.
+3. Copy `.env.example` to `.env`, configure environment variables.
+4. Apply `database/schema.sql` in your PostgreSQL SQL editor.
+5. Run `npm start`, then open `http://localhost:3000`.
 
-## Prototype limitations
-History is in memory and resets when the server restarts. This is not production-ready. Persistent transactional storage, independent security review, operational protections, and legal review are required before any public production launch. Real-money wagering is intentionally not implemented.
+Never commit `.env` or production secrets to GitHub.
+
+## Render
+Create a Render Web Service using this repository/ZIP's extracted files, Build Command `npm install`, Start Command `npm start`. Configure secrets in Render Environment settings. The web app can be free-tier hosted; check Render's current free PostgreSQL lifetime and limits before using it for persistent player records. The schema can use a compatible external PostgreSQL provider if needed.
+
+## Planned phases
+1. Persistent database migrations and health verification.
+2. Player phone/password registration/login and secure sessions.
+3. Admin login and configurable starting balance.
+4. Player virtual-coin request page and idempotent admin approval/rejection.
+5. Server-authoritative rounds, deadlines, cryptographically secure results, bet validation, payout settlement and audit trail.
+6. Persisted game history, chart, personal history and result popup.
+7. End-to-end tests and security review.
+
+Initial release boundary: non-redeemable virtual coins only. No real-money deposit/withdrawal endpoints or payment gateway are included. Future money features require separate legal/compliance and security review.
