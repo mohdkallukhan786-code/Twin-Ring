@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100d19"><title>Twin-Ring — Virtual Demo</title><link rel="stylesheet" href="/styles.css"></head>
+<body><header><a class="brand" href="/">◎ TWIN<span>RING</span></a><b>VIRTUAL COINS · DEMO</b></header><main>
+<section class="hero"><p>✦ TWO RINGS. ONE REVEAL. ✦</p><h1>Trust the <span>reveal.</span></h1><div>A mobile-first prototype where the server generates both outcomes before the rings animate.</div></section>
+<section class="layout"><div class="panel arena"><div class="arena-head"><span>LIVE ARENA</span><span id="round-label">READY FOR ROUND</span></div>
+<div class="rings"><div class="ring outer"><small>OUTER</small><div id="outer-symbol">?</div></div><div class="ring inner"><small>INNER</small><div id="inner-symbol">?</div></div><div class="core">TR</div></div>
+<div id="status">Choose a prediction, then reveal the round.</div><div class="commit">Next round commitment <code id="commitment">Loading…</code></div></div>
+<div class="panel bets"><div class="title"><div><small>YOUR PREDICTIONS</small><h2>Place demo bets</h2></div><span id="bet-count">0 / 4</span></div>
+<label for="client-seed">Client seed</label><input id="client-seed" maxlength="128" value="twin-ring-demo-player"><p class="hint">Change this text to create a different sequence.</p>
+<div id="bet-list">Loading validated bet menu…</div><div class="total">Total virtual stake <strong><span id="total-stake">0</span> VC</strong></div>
+<button id="play-button" disabled>REVEAL ROUND</button><p class="hint center">No deposits or withdrawals. Virtual coins only.</p></div></section>
+<section class="bottom"><div class="panel"><small>HOW IT WORKS</small><h2>Server first. Animation second.</h2><ol><li>Server publishes a cryptographic commitment.</li><li>Both ring positions are generated before animation.</li><li>Inner Ring reveals first, then Outer Ring.</li><li>The seed is revealed so the result can be checked.</li></ol></div><div class="panel"><small>RECENT ROUNDS</small><h2>Verification history</h2><div id="history">No rounds yet.</div></div></section>
+<footer>Prototype v0.1 · Virtual coins only · Not a real-money game.</footer></main>
+<div id="modal" class="modal hidden"><div class="modal-card"><small>ROUND COMPLETE</small><h2 id="modal-title">Round result</h2><div id="modal-result"></div><div id="verify-status"></div><button id="close-modal">OKAY</button></div></div><script src="/app.js"></script></body></html>
