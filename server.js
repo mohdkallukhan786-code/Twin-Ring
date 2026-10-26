@@ -31,5 +31,5 @@ app.get('/api/verify/:id',(req,res)=>{
   if(!r)return res.status(404).json({error:'Round not found in this server session.'});
   res.json({round:r,valid:verifyRound(r)});
 });
-app.get('/{*splat',(req,res,next)=>req.path.startsWith('/api/')?next():res.sendFile(path.join(__dirname,'public','index.html')));
+app.get('/{*splat}',(req,res,next)=>req.path.startsWith('/api/')?next():res.sendFile(path.join(__dirname,'public','index.html')));
 app.listen(PORT,()=>console.log(`Twin-Ring running at http://localhost:${PORT}`));
