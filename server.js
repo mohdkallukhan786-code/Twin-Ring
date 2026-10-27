@@ -9,6 +9,8 @@ const { getPool, ensureAuthSchema } = require("./src/services/database");
 const { apiLimiter } = require("./src/middleware/rate-limit");
 const healthRoutes = require("./src/routes/health");
 const authRoutes = require("./src/routes/auth");
+const walletRoutes = require("./src/routes/wallet");
+const adminRoutes = require("./src/routes/admin");
 const { notFound, errorHandler } = require("./src/middleware/errors");
 
 const app = express();
@@ -50,6 +52,8 @@ app.use(session({
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/wallet", walletRoutes);
+app.use("/api/admin", adminRoutes);
 app.use(express.static(path.join(__dirname,"public"),{extensions:["html"]}));
 app.use(notFound);
 app.use(errorHandler);
