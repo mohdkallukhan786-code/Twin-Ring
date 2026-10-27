@@ -40,7 +40,38 @@
     document.getElementById("subtitle").textContent = "Your player account is ready.";
     document.getElementById("signedPhone").textContent = player.phoneNumber;
     document.getElementById("signedBalance").textContent = Number(player.balanceVC).toLocaleString("en-IN");
+    loadCoinRequests();
   }
+
+  const coinForm = document.getElementById("coinRequestForm");
+  const coinMessage = document.getElementById("coinRequestMessage");
+  async function loadCoinRequests() {
+    const box = document.getElementById("coinRequestHistory");
+    try {
+      const response = await fetch("/api/wallet/history", {credentials:"same-origin",headers:{Accept:"application/json"}});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok) { box.textContent = data.error || "Could not load requests."; return; }
+      if (!data.requests.length) { box.textContent = "No coin requests yet."; return; }
+      box.replaceChildren();
+      data.requests.forEach(item => {
+        const row=document.createElement("div"); row.className="request-row";
+        const amount=document.createElement("strong"); amount.textContent=`${Number(item.amountVC).toLocaleString("en-IN")} VC`;
+        const status=document.createElement("span"); status.className=`request-status ${item.status}`; status.textContent=item.status.toUpperCase();
+        const date=document.createElement("small"); date.textContent=new Date(item.created_at).toLocaleString();
+        row.append(amount,status,date); box.append(row);
+      });
+    } catch { box.textContent="Could not load requests. Please refresh."; }
+  }
+  coinForm.addEventListener("submit", async event => {
+    event.preventDefault(); const button=document.getElementById("coinRequestButton"); button.disabled=true; coinMessage.className="form-message"; coinMessage.textContent="Submitting request…";
+    try {
+      const response=await fetch("/api/wallet/requests",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({amountVC:Number(document.getElementById("coinAmount").value),note:document.getElementById("coinNote").value})});
+      const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||"Could not submit request.");
+      coinMessage.className="form-message success"; coinMessage.textContent="Request submitted. The administrator must approve it before coins are added."; coinForm.reset(); await loadCoinRequests();
+    } catch(err) { coinMessage.className="form-message error"; coinMessage.textContent=err.message||"Network error."; }
+    finally { button.disabled=false; }
+  });
+
   loginTab.addEventListener("click", () => setMode("login"));
   registerTab.addEventListener("click", () => setMode("register"));
 
