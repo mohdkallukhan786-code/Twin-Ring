@@ -44,6 +44,11 @@
 <div class="phone-display" id="signedPhone">—</div>
 <div class="balance-card"><span>Virtual coin balance</span><strong><span id="signedBalance">0</span> <small>VC</small></strong></div>
 <p class="field-hint">These coins are for testing only. They cannot be purchased, withdrawn, or exchanged for money.</p>
+<section class="wallet-request">
+<h2>Request virtual coins</h2><p class="field-hint">This sends a request to the administrator. Coins are added only after approval. No real-money payment is available.</p>
+<form id="coinRequestForm"><label for="coinAmount">Amount (VC)</label><input id="coinAmount" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="e.g. 5000" required><label for="coinNote">Note (optional)</label><input id="coinNote" type="text" maxlength="250" placeholder="Optional message"><button class="primary-button" id="coinRequestButton" type="submit">Submit coin request</button><p id="coinRequestMessage" class="form-message" role="status" aria-live="polite"></p></form>
+<h3>My recent requests</h3><div id="coinRequestHistory" class="request-history">Sign in to view requests.</div>
+</section>
 <button class="primary-button" id="logoutButton" type="button">Log out</button>
 <p class="form-message" id="signedMessage" role="status" aria-live="polite"></p>
 </section>
