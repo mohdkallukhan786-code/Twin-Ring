@@ -2,12 +2,18 @@ require("dotenv").config();
 const express = require("express");
 const helmet = require("helmet");
 const path = require("path");
+const crypto = require("crypto");
+const session = require("express-session");
+const PgSession = require("connect-pg-simple")(session);
+const { getPool, ensureAuthSchema } = require("./src/services/database");
 const { apiLimiter } = require("./src/middleware/rate-limit");
 const healthRoutes = require("./src/routes/health");
+const authRoutes = require("./src/routes/auth");
 const { notFound, errorHandler } = require("./src/middleware/errors");
 
 const app = express();
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use(helmet({
   contentSecurityPolicy: { directives: {
     defaultSrc:["'self'"], styleSrc:["'self'"], scriptSrc:["'self'"],
@@ -17,9 +23,48 @@ app.use(helmet({
 }));
 app.use(express.json({limit:"32kb"}));
 app.use("/api", apiLimiter);
+
+const pool = getPool();
+const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(48).toString("hex");
+if (!process.env.SESSION_SECRET) {
+  console.warn("SESSION_SECRET is not configured. Sessions will reset whenever this process restarts; set a strong secret in Render Environment.");
+}
+app.use(session({
+  name: "wingo.sid",
+  secret: sessionSecret,
+  resave: false,
+  saveUninitialized: false,
+  store: pool ? new PgSession({
+    pool,
+    tableName: "user_sessions",
+    createTableIfMissing: true,
+    pruneSessionInterval: 15 * 60
+  }) : undefined,
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  }
+}));
+
 app.use("/api/health", healthRoutes);
+app.use("/api/auth", authRoutes);
 app.use(express.static(path.join(__dirname,"public"),{extensions:["html"]}));
 app.use(notFound);
 app.use(errorHandler);
+
 const port = Number(process.env.PORT)||3000;
-app.listen(port,"0.0.0.0",()=>console.log(`WinGo app listening on port ${port}`));
+app.listen(port,"0.0.0.0",async()=>{
+  console.log(`WinGo app listening on port ${port}`);
+  if (process.env.DATABASE_URL) {
+    try {
+      await ensureAuthSchema();
+      console.log("Authentication database schema ready.");
+    } catch (err) {
+      console.error("Authentication schema initialization failed:", err.message);
+    }
+  } else {
+    console.warn("DATABASE_URL is not configured; registration/login are disabled until PostgreSQL is connected.");
+  }
+});
