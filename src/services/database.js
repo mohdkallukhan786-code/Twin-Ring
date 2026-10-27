@@ -46,6 +46,50 @@ async function ensureAuthSchema() {
   await authSchemaPromise;
 }
 
+let phase3SchemaPromise;
+async function ensurePhase3Schema() {
+  const db = getPool();
+  if (!db) throw new Error("DATABASE_URL is not configured");
+  if (!phase3SchemaPromise) {
+    phase3SchemaPromise = (async () => {
+      await ensureAuthSchema();
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS administrators (
+          id BIGSERIAL PRIMARY KEY,
+          username VARCHAR(40) UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          last_login_at TIMESTAMPTZ
+        );
+        CREATE TABLE IF NOT EXISTS coin_requests (
+          id BIGSERIAL PRIMARY KEY,
+          player_id BIGINT NOT NULL REFERENCES players(id),
+          amount_vc BIGINT NOT NULL CHECK (amount_vc BETWEEN 1 AND 1000000),
+          status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+          player_note VARCHAR(250),
+          admin_id BIGINT REFERENCES administrators(id),
+          admin_note VARCHAR(250),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          reviewed_at TIMESTAMPTZ
+        );
+        CREATE INDEX IF NOT EXISTS coin_requests_status_created_idx ON coin_requests(status, created_at DESC);
+        CREATE INDEX IF NOT EXISTS coin_requests_player_created_idx ON coin_requests(player_id, created_at DESC);
+        CREATE TABLE IF NOT EXISTS coin_transactions (
+          id BIGSERIAL PRIMARY KEY,
+          player_id BIGINT NOT NULL REFERENCES players(id),
+          request_id BIGINT REFERENCES coin_requests(id),
+          amount_vc BIGINT NOT NULL,
+          balance_after_vc BIGINT NOT NULL CHECK (balance_after_vc >= 0),
+          transaction_type VARCHAR(40) NOT NULL,
+          created_by_admin_id BIGINT REFERENCES administrators(id),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+    })().catch(err => { phase3SchemaPromise = null; throw err; });
+  }
+  await phase3SchemaPromise;
+}
+
 async function getDatabaseStatus() {
   const db = getPool();
   if (!db) return { configured: false, connected: false };
@@ -57,4 +101,4 @@ async function getDatabaseStatus() {
   }
 }
 
-module.exports = { getPool, getDatabaseStatus, ensureAuthSchema };
+module.exports = { getPool, getDatabaseStatus, ensureAuthSchema, ensurePhase3Schema };
