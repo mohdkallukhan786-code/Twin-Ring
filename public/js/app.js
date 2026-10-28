@@ -1,5 +1,5 @@
 (()=>{
- let toastTimer, pollTimer, currentRound=null, busy=false, player=null;
+ let toastTimer, pollTimer, currentRound=null, busy=false, player=null, cachedRounds=[], cachedBets=[];
  const $=id=>document.getElementById(id);
  const labels={'30':'30sec','60':'1 Min','180':'3 Min','300':'5 Min'};
  window.WinGoUI={
@@ -34,31 +34,64 @@
    if(changed)loadHistory();
   }catch(e){if(e.status!==503)console.warn('Round refresh:',e.message);}
  }
+ function renderRecentResults(rounds){
+  const host=$('recentResults');if(!host)return;
+  const recent=rounds.slice(0,10);
+  if(!recent.length){host.innerHTML='<span class="recent-placeholder">Results will appear after the first round settles.</span>';return;}
+  host.innerHTML=recent.map(r=>{
+   const n=Number(r.resultNumber), colour=[0,2,4,6,8].includes(n)?'red':'green';
+   return `<button type="button" class="recent-result ${colour}" title="Period ${escapeHtml(r.periodId)} · ${escapeHtml(r.resultColour||'')} · ${n>=5?'Big':'Small'}" data-period="${escapeHtml(r.periodId)}"><span>${n}</span><small>${n>=5?'B':'S'}</small></button>`;
+  }).join('');
+ }
  function renderHistory(rounds){
+  cachedRounds=rounds.slice();renderRecentResults(cachedRounds);
   const host=$('historyContent');
-  if(!rounds.length){host.innerHTML='<div class="history-head"><span>Period</span><span>Number</span><span>Big/Small</span><span>Colour</span></div><div class="empty-state">No completed rounds yet. Results will appear here automatically.</div>';return;}
-  host.innerHTML='<div class="history-head"><span>Period</span><span>Number</span><span>Big/Small</span><span>Colour</span></div>'+rounds.map(r=>`<div class="history-row"><span>${escapeHtml(r.periodId)}</span><strong class="result-number ${Number(r.resultNumber)>=5?'big-result':'small-result'}">${r.resultNumber}</strong><span>${Number(r.resultNumber)>=5?'Big':'Small'}</span><span class="result-colour ${r.resultColour==='Red'?'red-result':'green-result'}">${escapeHtml(r.resultColour||'—')}</span></div>`).join('');
+  const query=(document.getElementById('historySearch')?.value||'').trim().toLowerCase();
+  const filter=document.getElementById('historyFilter')?.value||'all';
+  const shown=rounds.filter(r=>{
+   const n=Number(r.resultNumber), colour=[0,2,4,6,8].includes(n)?'Red':'Green', size=n>=5?'Big':'Small';
+   return (!query||`${r.periodId} ${n} ${colour} ${size}`.toLowerCase().includes(query))&&(filter==='all'||(filter==='red'&&colour==='Red')||(filter==='green'&&colour==='Green')||(filter==='big'&&size==='Big')||(filter==='small'&&size==='Small'));
+  });
+  host.innerHTML='<div class="history-tools"><label class="history-search-label"><span class="sr-only">Search round history</span><input id="historySearch" type="search" placeholder="Search period or result…" value="'+escapeHtml(query)+'"></label><label><span class="sr-only">Filter history</span><select id="historyFilter"><option value="all">All results</option><option value="red">Red</option><option value="green">Green</option><option value="big">Big</option><option value="small">Small</option></select></label></div>'+
+   (shown.length?'<div class="history-head"><span>Period</span><span>Number</span><span>Big/Small</span><span>Colour</span></div>'+shown.map(r=>`<div class="history-row"><span>${escapeHtml(r.periodId)}</span><strong class="result-number ${Number(r.resultNumber)>=5?'big-result':'small-result'}">${r.resultNumber}</strong><span>${Number(r.resultNumber)>=5?'Big':'Small'}</span><span class="result-colour ${r.resultColour==='Red'?'red-result':'green-result'}">${escapeHtml(r.resultColour||'—')}</span></div>`).join(''):'<div class="empty-state">No results match your search.</div>');
+  const search=$('historySearch'),select=$('historyFilter');if(select)select.value=filter;
+  if(search)search.addEventListener('input',()=>{const pos=search.selectionStart;renderHistory(cachedRounds);const next=$('historySearch');if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch{}}});
+  if(select)select.addEventListener('change',()=>renderHistory(cachedRounds));
  }
  function makeRequestKey(){if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID().replace(/-/g,'');const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
  function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  async function loadHistory(){try{const d=await window.WinGoApi.history(window.WinGoState.modeSeconds);renderHistory(d.rounds);}catch(e){console.warn('Game history:',e.message);}}
  async function refreshPlayer(){try{const d=await window.WinGoApi.me();player=d.authenticated?d.player:null;if(player)setBalance(player.balanceVC);}catch{player=null;}}
+ function renderMyBets(){
+  const host=$('historyContent');
+  const query=(document.getElementById('myBetSearch')?.value||'').trim().toLowerCase();
+  const filter=document.getElementById('myBetFilter')?.value||'all';
+  const shown=cachedBets.filter(x=>{
+   const text=`${x.periodId} ${x.betType} ${x.selection} ${x.status} ${x.resultNumber??''}`.toLowerCase();
+   return (!query||text.includes(query))&&(filter==='all'||String(x.status).toLowerCase()===filter);
+  });
+  const tools='<div class="history-tools"><label class="history-search-label"><span class="sr-only">Search your bets</span><input id="myBetSearch" type="search" placeholder="Search period or selection…" value="'+escapeHtml(query)+'"></label><label><span class="sr-only">Filter bet status</span><select id="myBetFilter"><option value="all">All bets</option><option value="accepted">Pending</option><option value="won">Won</option><option value="lost">Lost</option></select></label></div>';
+  const cards=shown.map(x=>{
+   const settled=x.resultNumber!==null&&x.resultNumber!==undefined,n=Number(x.resultNumber);
+   const colour=[0,2,4,6,8].includes(n)?'Red':'Green';
+   const result=settled?`${n} · ${n>=5?'Big':'Small'} · ${colour}${n===0||n===5?' + Violet':''}`:'Awaiting result';
+   const status=String(x.status||'pending').toUpperCase();
+   return `<article class="bet-history-card"><div class="bet-history-top"><span class="bet-period">${escapeHtml(x.periodId)}</span><span class="bet-status ${escapeHtml(x.status)}">${escapeHtml(status)}</span></div><div class="bet-history-selection">${escapeHtml(x.betType)}: <strong>${escapeHtml(x.selection)}</strong></div><div class="bet-history-grid"><div><small>Stake</small><strong>${Number(x.stakeVC).toLocaleString('en-IN')} VC</strong></div><div><small>Service fee</small><strong>${Number(x.serviceFeeVC).toLocaleString('en-IN')} VC</strong></div><div><small>Credited return</small><strong>${Number(x.creditedReturnVC).toLocaleString('en-IN')} VC</strong></div></div><div class="bet-history-result"><small>Round result</small><span>${escapeHtml(result)}</span></div></article>`;
+  }).join('');
+  host.innerHTML=tools+'<div class="history-count">Showing '+shown.length+' of '+cachedBets.length+' recent bets</div>'+(cards?'<div class="bet-history-list">'+cards+'</div>':'<div class="empty-state">'+(cachedBets.length?'No bets match your search.':'You have not placed any bets yet.')+'</div>');
+  const search=$('myBetSearch'),select=$('myBetFilter');if(select)select.value=filter;
+  if(search)search.addEventListener('input',()=>{const pos=search.selectionStart;renderMyBets();const next=$('myBetSearch');if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch{}}});
+  if(select)select.addEventListener('change',renderMyBets);
+ }
  document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',async()=>{document.querySelectorAll('.mode').forEach(n=>n.classList.toggle('active',n===b));window.WinGoState.modeSeconds=Number(b.dataset.mode);currentRound=null;await loadRound();await loadHistory();}));
  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===b.dataset.tab));
   if(b.dataset.tab==='myhistory'){
-   try{
-    const d=await window.WinGoApi.myBets();const host=$('historyContent');
-    if(!d.bets.length){host.innerHTML='<div class="empty-state">You have not placed any bets yet.</div>';return;}
-    host.innerHTML='<div class="bet-history-list">'+d.bets.map(x=>{
-     const settled=x.resultNumber!==null&&x.resultNumber!==undefined;
-     const result=settled?`${x.resultNumber} · ${Number(x.resultNumber)>=5?'Big':'Small'} · ${x.resultNumber===0?'Red + Violet':x.resultNumber===5?'Green + Violet':[0,2,4,6,8].includes(Number(x.resultNumber))?'Red':'Green'}`:'Awaiting result';
-     const status=String(x.status||'pending').toUpperCase();
-     return `<article class="bet-history-card"><div class="bet-history-top"><span class="bet-period">${escapeHtml(x.periodId)}</span><span class="bet-status ${escapeHtml(x.status)}">${escapeHtml(status)}</span></div><div class="bet-history-selection">${escapeHtml(x.betType)}: <strong>${escapeHtml(x.selection)}</strong></div><div class="bet-history-grid"><div><small>Stake</small><strong>${Number(x.stakeVC).toLocaleString('en-IN')} VC</strong></div><div><small>Service fee</small><strong>${Number(x.serviceFeeVC).toLocaleString('en-IN')} VC</strong></div><div><small>Credited return</small><strong>${Number(x.creditedReturnVC).toLocaleString('en-IN')} VC</strong></div></div><div class="bet-history-result"><small>Round result</small><span>${escapeHtml(result)}</span></div></article>`;
-    }).join('')+'</div>';
-   }catch(e){window.WinGoUI.toast(e.message);}
+   try{const d=await window.WinGoApi.myBets();cachedBets=d.bets||[];renderMyBets();}
+   catch(e){window.WinGoUI.toast(e.message);}
   }else if(b.dataset.tab==='chart'){
    const d=await window.WinGoApi.history(window.WinGoState.modeSeconds).catch(()=>({rounds:[]}));
+   cachedRounds=d.rounds||[];renderRecentResults(cachedRounds);
    $('historyContent').innerHTML=d.rounds.length?'<div class="empty-state">Recent results (oldest to newest):<br>'+d.rounds.slice().reverse().map(r=>`${escapeHtml(r.resultNumber)} · ${escapeHtml(r.resultColour)} · ${Number(r.resultNumber)>=5?'Big':'Small'}`).join('<br>')+'</div>':'<div class="empty-state">Chart data will appear after rounds settle.</div>';
   }else loadHistory();
   $('resultsPanel').scrollIntoView({behavior:'smooth',block:'start'});
