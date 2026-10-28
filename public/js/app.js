@@ -52,11 +52,26 @@
    const n=Number(r.resultNumber), colour=[0,2,4,6,8].includes(n)?'Red':'Green', size=n>=5?'Big':'Small';
    return (!query||`${r.periodId} ${n} ${colour} ${size}`.toLowerCase().includes(query))&&(filter==='all'||(filter==='red'&&colour==='Red')||(filter==='green'&&colour==='Green')||(filter==='big'&&size==='Big')||(filter==='small'&&size==='Small'));
   });
-  host.innerHTML='<div class="history-tools"><label class="history-search-label"><span class="sr-only">Search round history</span><input id="historySearch" type="search" placeholder="Search period or result…" value="'+escapeHtml(query)+'"></label><label><span class="sr-only">Filter history</span><select id="historyFilter"><option value="all">All results</option><option value="red">Red</option><option value="green">Green</option><option value="big">Big</option><option value="small">Small</option></select></label></div>'+
+  host.innerHTML='<div class="history-tools"><label class="history-search-label"><span class="sr-only">Search round history</span><input id="historySearch" type="search" placeholder="Search period or result…" value="'+escapeHtml(query)+'"></label><label><span class="sr-only">Filter history</span><select id="historyFilter"><option value="all">All results</option><option value="red">Red</option><option value="green">Green</option><option value="big">Big</option><option value="small">Small</option></select></label><button type="button" class="history-export" id="exportRounds">Export CSV</button></div>'+
    (shown.length?'<div class="history-head"><span>Period</span><span>Number</span><span>Big/Small</span><span>Colour</span></div>'+shown.map(r=>`<div class="history-row"><span>${escapeHtml(r.periodId)}</span><strong class="result-number ${Number(r.resultNumber)>=5?'big-result':'small-result'}">${r.resultNumber}</strong><span>${Number(r.resultNumber)>=5?'Big':'Small'}</span><span class="result-colour ${r.resultColour==='Red'?'red-result':'green-result'}">${escapeHtml(r.resultColour||'—')}</span></div>`).join(''):'<div class="empty-state">No results match your search.</div>');
   const search=$('historySearch'),select=$('historyFilter');if(select)select.value=filter;
   if(search)search.addEventListener('input',()=>{const pos=search.selectionStart;renderHistory(cachedRounds);const next=$('historySearch');if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch{}}});
   if(select)select.addEventListener('change',()=>renderHistory(cachedRounds));
+ }
+
+ function csvSafe(value){let v=String(value??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
+ function downloadCSV(filename,headers,rows){
+  const csv=[headers,...rows].map(row=>row.map(csvSafe).join(',')).join('\r\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=filename;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function renderResultsChart(rounds){
+  const host=$('historyContent');const recent=rounds.slice(0,10).reverse();
+  if(!recent.length){host.innerHTML='<div class="empty-state">Chart data will appear after rounds settle.</div>';return;}
+  const width=320,height=184,left=20,right=10,top=18,bottom=34,plotH=height-top-bottom,step=(width-left-right)/recent.length,barW=Math.min(18,step*0.58);
+  const bars=recent.map((r,i)=>{const n=Number(r.resultNumber),x=left+i*step+(step-barW)/2,y=top+(9-n)/9*plotH,h=(n/9)*plotH+2,colour=[0,2,4,6,8].includes(n)?'#ef5967':'#36c98a';return `<g><title>Period ${escapeHtml(r.periodId)}: ${n}, ${n>=5?'Big':'Small'}, ${colour==='#ef5967'?'Red':'Green'}</title><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(3,h).toFixed(1)}" rx="4" fill="${colour}"/><text x="${(x+barW/2).toFixed(1)}" y="${Math.max(12,y-4).toFixed(1)}" text-anchor="middle" class="chart-number">${n}</text><text x="${(left+i*step+step/2).toFixed(1)}" y="${height-13}" text-anchor="middle" class="chart-index">${i+1}</text></g>`;}).join('');
+  const grid=[0,3,6,9].map(n=>{const y=top+(9-n)/9*plotH;return `<g><line x1="${left}" y1="${y.toFixed(1)}" x2="${width-right}" y2="${y.toFixed(1)}" class="chart-grid"/><text x="${left-6}" y="${(y+3).toFixed(1)}" text-anchor="end" class="chart-index">${n}</text></g>`;}).join('');
+  host.innerHTML='<div class="chart-summary"><span>Last '+recent.length+' settled rounds</span><span>Oldest → newest</span></div><div class="results-chart-wrap"><svg class="results-chart" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Bar chart of the last '+recent.length+' settled results, oldest to newest">'+grid+bars+'</svg></div><div class="chart-legend"><span><i class="legend-dot red"></i>Red: even numbers (0, 2, 4, 6, 8)</span><span><i class="legend-dot green"></i>Green: odd numbers (1, 3, 5, 7, 9)</span></div><p class="chart-note">Historical results only; past results do not predict future rounds.</p>';
  }
  function makeRequestKey(){if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID().replace(/-/g,'');const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
  function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -70,7 +85,7 @@
    const text=`${x.periodId} ${x.betType} ${x.selection} ${x.status} ${x.resultNumber??''}`.toLowerCase();
    return (!query||text.includes(query))&&(filter==='all'||String(x.status).toLowerCase()===filter);
   });
-  const tools='<div class="history-tools"><label class="history-search-label"><span class="sr-only">Search your bets</span><input id="myBetSearch" type="search" placeholder="Search period or selection…" value="'+escapeHtml(query)+'"></label><label><span class="sr-only">Filter bet status</span><select id="myBetFilter"><option value="all">All bets</option><option value="accepted">Pending</option><option value="won">Won</option><option value="lost">Lost</option></select></label></div>';
+  const tools='<div class="history-tools"><label class="history-search-label"><span class="sr-only">Search your bets</span><input id="myBetSearch" type="search" placeholder="Search period or selection…" value="'+escapeHtml(query)+'"></label><label><span class="sr-only">Filter bet status</span><select id="myBetFilter"><option value="all">All bets</option><option value="accepted">Pending</option><option value="won">Won</option><option value="lost">Lost</option></select></label><button type="button" class="history-export" id="exportBets">Export CSV</button></div>';
   const cards=shown.map(x=>{
    const settled=x.resultNumber!==null&&x.resultNumber!==undefined,n=Number(x.resultNumber);
    const colour=[0,2,4,6,8].includes(n)?'Red':'Green';
@@ -79,6 +94,7 @@
    return `<article class="bet-history-card"><div class="bet-history-top"><span class="bet-period">${escapeHtml(x.periodId)}</span><span class="bet-status ${escapeHtml(x.status)}">${escapeHtml(status)}</span></div><div class="bet-history-selection">${escapeHtml(x.betType)}: <strong>${escapeHtml(x.selection)}</strong></div><div class="bet-history-grid"><div><small>Stake</small><strong>${Number(x.stakeVC).toLocaleString('en-IN')} VC</strong></div><div><small>Service fee</small><strong>${Number(x.serviceFeeVC).toLocaleString('en-IN')} VC</strong></div><div><small>Credited return</small><strong>${Number(x.creditedReturnVC).toLocaleString('en-IN')} VC</strong></div></div><div class="bet-history-result"><small>Round result</small><span>${escapeHtml(result)}</span></div></article>`;
   }).join('');
   host.innerHTML=tools+'<div class="history-count">Showing '+shown.length+' of '+cachedBets.length+' recent bets</div>'+(cards?'<div class="bet-history-list">'+cards+'</div>':'<div class="empty-state">'+(cachedBets.length?'No bets match your search.':'You have not placed any bets yet.')+'</div>');
+  $('exportBets')?.addEventListener('click',()=>downloadCSV('wingo-my-bets.csv',['Period','Bet Type','Selection','Status','Stake VC','Service Fee VC','Credited Return VC','Result Number'],shown.map(x=>[x.periodId,x.betType,x.selection,x.status,x.stakeVC,x.serviceFeeVC,x.creditedReturnVC,x.resultNumber??''])));
   const search=$('myBetSearch'),select=$('myBetFilter');if(select)select.value=filter;
   if(search)search.addEventListener('input',()=>{const pos=search.selectionStart;renderMyBets();const next=$('myBetSearch');if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch{}}});
   if(select)select.addEventListener('change',renderMyBets);
@@ -91,8 +107,7 @@
    catch(e){window.WinGoUI.toast(e.message);}
   }else if(b.dataset.tab==='chart'){
    const d=await window.WinGoApi.history(window.WinGoState.modeSeconds).catch(()=>({rounds:[]}));
-   cachedRounds=d.rounds||[];renderRecentResults(cachedRounds);
-   $('historyContent').innerHTML=d.rounds.length?'<div class="empty-state">Recent results (oldest to newest):<br>'+d.rounds.slice().reverse().map(r=>`${escapeHtml(r.resultNumber)} · ${escapeHtml(r.resultColour)} · ${Number(r.resultNumber)>=5?'Big':'Small'}`).join('<br>')+'</div>':'<div class="empty-state">Chart data will appear after rounds settle.</div>';
+   cachedRounds=d.rounds||[];renderRecentResults(cachedRounds);renderResultsChart(cachedRounds);
   }else loadHistory();
   $('resultsPanel').scrollIntoView({behavior:'smooth',block:'start'});
  }));
