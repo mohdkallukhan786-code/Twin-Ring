@@ -1,7 +1,25 @@
 {
-  "name":"wingo-virtual-game","version":"1.0.0","private":true,
-  "description":"Modular mobile-first WinGo virtual coin game foundation","main":"server.js",
-  "scripts":{"start":"node server.js","dev":"node --watch server.js"},
-  "engines":{"node":">=20"},
-  "dependencies":{"bcryptjs":"^2.4.3","connect-pg-simple":"^10.0.0","dotenv":"^16.4.7","express":"^5.1.0","express-rate-limit":"^7.5.0","express-session":"^1.18.1","helmet":"^8.1.0","pg":"^8.16.3"}
+  "name": "wingo-virtual-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Modular mobile-first WinGo virtual coin game foundation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.1.0",
+    "pg": "^8.16.3"
+  }
 }
