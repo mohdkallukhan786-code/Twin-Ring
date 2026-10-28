@@ -29,6 +29,40 @@ router.post("/login",adminLimiter,async(req,res)=>{
 router.get("/me",(req,res)=>res.json({authenticated:Boolean(req.session.adminId),username:req.session.adminUsername||null}));
 router.post("/logout",requireAdmin,(req,res)=>req.session.destroy(err=>{if(err)return res.status(500).json({error:"Could not log out."});res.clearCookie("wingo.sid",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax"});res.json({ok:true});}));
 router.use(requireAdmin);
+router.get("/overview",async(_req,res)=>{
+ try{
+  const db=getPool();
+  const [players,balance,pending,approved,latest,dbCheck]=await Promise.all([
+   db.query("SELECT COUNT(*)::int AS count FROM players"),
+   db.query("SELECT COALESCE(SUM(balance_vc),0)::text AS total FROM players"),
+   db.query("SELECT COUNT(*)::int AS count FROM coin_requests WHERE status='pending'"),
+   db.query("SELECT COUNT(*)::int AS count FROM coin_requests WHERE status='approved'"),
+   db.query("SELECT cr.id,cr.amount_vc,cr.created_at,p.phone_number FROM coin_requests cr JOIN players p ON p.id=cr.player_id WHERE cr.status='pending' ORDER BY cr.created_at ASC LIMIT 6"),
+   db.query("SELECT 1")
+  ]);
+  res.json({totalPlayers:players.rows[0].count,totalBalanceVC:Number(balance.rows[0].total),pendingRequests:pending.rows[0].count,approvedRequests:approved.rows[0].count,database:dbCheck.rowCount?'connected':'unavailable',latestPending:latest.rows.map(r=>({id:String(r.id),amountVC:Number(r.amount_vc),createdAt:r.created_at,phoneNumber:r.phone_number}))});
+ }catch(err){console.error("Admin overview failed:",err.message);res.status(500).json({error:"Could not load dashboard overview."});}
+});
+router.get("/players",async(req,res)=>{
+ const search=typeof req.query.search==="string"?req.query.search.trim().slice(0,40):"";
+ try{
+  const result=await getPool().query(`SELECT id,phone_number,balance_vc,created_at FROM players WHERE ($1='' OR phone_number ILIKE $2) ORDER BY created_at DESC LIMIT 200`,[search,`%${search}%`]);
+  res.json({players:result.rows.map(p=>({id:String(p.id),phoneNumber:p.phone_number,balanceVC:Number(p.balance_vc),createdAt:p.created_at}))});
+ }catch(err){console.error("Admin player list failed:",err.message);res.status(500).json({error:"Could not load player accounts."});}
+});
+router.get("/transactions",async(_req,res)=>{
+ try{
+  const result=await getPool().query(`SELECT ct.id,ct.amount_vc,ct.balance_after_vc,ct.transaction_type,ct.created_at,p.phone_number FROM coin_transactions ct JOIN players p ON p.id=ct.player_id ORDER BY ct.created_at DESC LIMIT 200`);
+  res.json({transactions:result.rows.map(t=>({id:String(t.id),amountVC:Number(t.amount_vc),balanceAfterVC:Number(t.balance_after_vc),typeLabel:t.transaction_type==='admin_virtual_credit'?'Admin-approved virtual credit':t.transaction_type,createdAt:t.created_at,phoneNumber:t.phone_number}))});
+ }catch(err){console.error("Admin transactions failed:",err.message);res.status(500).json({error:"Could not load the virtual-coin ledger."});}
+});
+router.get("/system",async(_req,res)=>{
+ let database="unavailable";
+ try{await getPool().query("SELECT 1");database="connected";}catch{}
+ const seconds=Math.max(0,Math.floor(process.uptime()));
+ const uptime=`${Math.floor(seconds/3600)}h ${Math.floor((seconds%3600)/60)}m`;
+ res.json({database,uptime,environment:process.env.NODE_ENV||"development",realMoneyPayments:"disabled",gameEngine:"not_connected"});
+});
 router.get("/requests",async(req,res)=>{try{const status=["pending","approved","rejected","all"].includes(req.query.status)?req.query.status:"pending";const r=await getPool().query(`SELECT cr.id,cr.player_id,p.phone_number,cr.amount_vc,cr.status,cr.player_note,cr.admin_note,cr.created_at,cr.reviewed_at FROM coin_requests cr JOIN players p ON p.id=cr.player_id WHERE ($1='all' OR cr.status=$1) ORDER BY CASE WHEN cr.status='pending' THEN 0 ELSE 1 END,cr.created_at DESC LIMIT 200`,[status]);res.json({requests:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}catch(err){console.error("Admin requests failed:",err.message);res.status(500).json({error:"Could not load requests."});}});
 router.post("/requests/:id/review",async(req,res)=>{
  const id=req.params.id,decision=req.body&&req.body.decision,note=typeof(req.body&&req.body.note)==="string"?req.body.note.trim().slice(0,250):null;
