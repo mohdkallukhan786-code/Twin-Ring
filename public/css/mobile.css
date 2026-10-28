@@ -1,1 +1,9 @@
 @media(min-width:560px){.app-shell{padding-top:18px}.betting-panel{padding:20px}.round-card{padding:20px}.number-grid{grid-template-columns:repeat(10,1fr)}.number-ball{width:43px}.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,620px);border-left:1px solid #292929;border-right:1px solid #292929;border-radius:14px 14px 0 0}}@media(max-width:370px){.app-shell{padding-left:8px;padding-right:8px}.round-card{padding:12px}.timer-box{min-width:119px;padding:10px 6px}.timer-digits span{width:18px;height:28px;font-size:18px}.mode{font-size:10px}.mode b{font-size:11px}.quick-action{font-size:10px;gap:4px;padding:9px 5px}.multiplier-row{gap:3px}.multiplier{font-size:10px}.amount-chip{min-width:39px}.number-grid{gap:9px 4px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+/* Phase 6: mobile comfort, safe-area spacing and clearer active states */
+.bottom-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.app-shell{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.mode,.quick-action,.multiplier,.amount-chip,.quantity-control button,.random-btn,.tab,.nav-item{min-height:44px}
+.mode.active{box-shadow:inset 0 -2px var(--gold)}
+button.selected{box-shadow:0 0 0 2px var(--gold2),0 0 0 5px #e5bd6220}
+button:disabled{opacity:.6;cursor:wait}
+@media(max-width:420px){.round-card{gap:8px}.round-info{min-width:0}.period-id{font-size:11px}.timer-box{min-width:122px}.section-heading{gap:8px}.section-heading .muted{font-size:10px}.betting-panel{padding:14px 10px}.number-ball{width:min(100%,48px)}}
