@@ -4,9 +4,21 @@
  const labels={'30':'30sec','60':'1 Min','180':'3 Min','300':'5 Min'};
  window.WinGoUI={
   toast(message){const e=$('toast');e.textContent=message;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2600);},
-  modal(title,message){$('modalTitle').textContent=title;$('modalText').textContent=message;$('modalBackdrop').hidden=false;$('modalOkay').focus();}
+  modal(title,message){const modal=$('modalBackdrop').querySelector('.modal');modal.classList.remove('result-modal','result-win','result-loss');$('modalTitle').textContent=title;$('modalText').textContent=message;$('modalText').classList.remove('result-detail');$('modalBackdrop').hidden=false;$('modalOkay').textContent='Okay';$('modalOkay').focus();},
+  result(bet){
+   const modal=$('modalBackdrop').querySelector('.modal'),n=Number(bet.resultNumber);
+   const colour=(n===0?'Red + Violet':n===5?'Green + Violet':([2,4,6,8].includes(n)?'Red':'Green'));
+   const won=String(bet.status).toLowerCase()==='won';
+   const safe=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   modal.classList.remove('result-win','result-loss');modal.classList.add('result-modal',won?'result-win':'result-loss');
+   const symbol=$('modalBackdrop').querySelector('.modal-symbol');
+   symbol.innerHTML=won?'<img class="result-animation" src="/assets/results/win-celebration.gif" alt="Celebration"><img class="result-badge" src="/assets/results/win-badge.png" alt="Win">':'<img class="result-badge result-loss-badge" src="/assets/results/loss-badge.png" alt="Loss">';
+   $('modalTitle').textContent=won?'YOU WON!':'ROUND COMPLETE';
+   $('modalText').innerHTML=`<span class="result-outcome ${won?'is-win':'is-loss'}">${won?'WIN':'LOSS'}</span><span class="result-number-large">${safe(n)} <small>${safe(colour)}</small></span><span class="result-detail-row"><small>Period</small><strong>${safe(bet.periodId)}</strong></span><span class="result-detail-row"><small>Your bet</small><strong>${safe(bet.betType)} · ${safe(bet.selection)}</strong></span><span class="result-detail-row"><small>Stake</small><strong>${Number(bet.stakeVC||0).toLocaleString('en-IN')} VC</strong></span><span class="result-credit ${won?'is-win':'is-loss'}"><small>${won?'Credited return':'Stake lost'}</small><strong>${Number(won?bet.creditedReturnVC:bet.stakeVC||0).toLocaleString('en-IN')} VC</strong></span>`;
+   $('modalText').classList.add('result-detail');$('modalOkay').textContent='CONTINUE';$('modalBackdrop').hidden=false;$('modalOkay').focus();
+  }
  };
- const close=()=>$('modalBackdrop').hidden=true;
+ const close=()=>{$('modalBackdrop').hidden=true;const m=$('modalBackdrop').querySelector('.modal');m.classList.remove('result-modal','result-win','result-loss');};
  $('modalClose').addEventListener('click',close);$('modalOkay').addEventListener('click',close);
  $('modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')close();});
  $('rulesButton').addEventListener('click',()=>window.WinGoUI.modal('Game rules','Choose a colour, number, Big or Small before the round closes. The server determines results. A 2% service fee is charged on each stake and rounded down to a whole virtual coin. Displayed multipliers are total credited returns.'));
@@ -77,6 +89,26 @@
  function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  async function loadHistory(){try{const d=await window.WinGoApi.history(window.WinGoState.modeSeconds);renderHistory(d.rounds);}catch(e){console.warn('Game history:',e.message);}}
  async function refreshPlayer(){try{const d=await window.WinGoApi.me();player=d.authenticated?d.player:null;if(player)setBalance(player.balanceVC);}catch{player=null;}}
+ const pendingStorageKey='wingo_pending_result_bets_v1';
+ function readPendingIds(){try{return new Set(JSON.parse(localStorage.getItem(pendingStorageKey)||'[]').map(String));}catch{return new Set();}}
+ function writePendingIds(ids){try{localStorage.setItem(pendingStorageKey,JSON.stringify([...ids].slice(-100)));}catch{}}
+ let resultPollBusy=false;
+ async function pollBetResults(){
+  if(resultPollBusy||!player)return;resultPollBusy=true;
+  try{
+   const data=await window.WinGoApi.myBets(),bets=data.bets||[],tracked=readPendingIds();
+   // Track only bets that are still pending; keep tracking across reloads until settlement.
+   for(const b of bets)if(String(b.status).toLowerCase()==='accepted')tracked.add(String(b.id));
+   const settled=bets.find(b=>tracked.has(String(b.id))&&['won','lost'].includes(String(b.status).toLowerCase())&&b.resultNumber!==null&&b.resultNumber!==undefined);
+   if(settled){
+    tracked.delete(String(settled.id));writePendingIds(tracked);
+    await refreshPlayer();
+    window.WinGoUI.result(settled);
+   }else writePendingIds(tracked);
+   if(document.querySelector('[data-tab="myhistory"].active')){cachedBets=bets;renderMyBets();}
+  }catch(e){if(e.status===401)player=null;else console.warn('Bet result check:',e.message);}
+  finally{resultPollBusy=false;}
+ }
  function renderMyBets(){
   const host=$('historyContent');
   const query=(document.getElementById('myBetSearch')?.value||'').trim().toLowerCase();
@@ -122,7 +154,9 @@
   busy=true;$('confirmButton').disabled=true;$('confirmButton').textContent='Submitting…';
   try{
    const d=await window.WinGoApi.placeBet({modeSeconds:s.modeSeconds,betType:s.activeSelection.type,selection:s.activeSelection.selection,stakeVC:stake,idempotencyKey:makeRequestKey()});
-   setBalance(d.balanceVC);window.WinGoUI.modal('Bet accepted',`${d.bet.selection} · ${d.bet.stakeVC.toLocaleString('en-IN')} VC stake\nService fee: ${d.bet.serviceFeeVC} VC\nTotal deducted: ${d.totalCostVC.toLocaleString('en-IN')} VC\nPeriod: ${d.bet.periodId}`);
+   setBalance(d.balanceVC);
+   const tracked=readPendingIds();tracked.add(String(d.bet.id));writePendingIds(tracked);
+   window.WinGoUI.modal('BET ACCEPTED',`${d.bet.selection} · ${d.bet.stakeVC.toLocaleString('en-IN')} VC stake\nService fee: ${d.bet.serviceFeeVC} VC\nTotal deducted: ${d.totalCostVC.toLocaleString('en-IN')} VC\nPeriod: ${d.bet.periodId}\nYour result popup will appear automatically after settlement.`);
    await refreshPlayer();await loadHistory();
   }catch(e){window.WinGoUI.modal(e.status===401?'Login required':'Bet not placed',e.message);if(e.status===401)player=null;}
   finally{busy=false;$('confirmButton').disabled=false;$('confirmButton').textContent='Confirm';}
@@ -130,6 +164,7 @@
  $('confirmButton').addEventListener('click',submitBet);
  $('cancelButton').addEventListener('click',()=>{window.WinGoState.activeSelection=null;document.querySelectorAll('[data-bet-type]').forEach(e=>e.classList.remove('selected'));window.WinGoState.unitAmount=1;window.WinGoState.multiplier=1;window.WinGoState.quantity=1;document.querySelectorAll('[data-amount]').forEach(e=>e.classList.toggle('active',e.dataset.amount==='1'));document.querySelectorAll('[data-multiplier]').forEach(e=>e.classList.toggle('active',e.dataset.multiplier==='1'));$('totalBet').textContent='1';$('quantityValue').textContent='1';window.WinGoUI.toast('Selection cleared');});
  window.WinGoApi.health().then(s=>{if(s.database==='unavailable'||s.database==='not_configured')window.WinGoUI.toast('Database unavailable. Game is read-only.');});
- refreshPlayer();loadRound();loadHistory();
+ refreshPlayer();loadRound();loadHistory();setTimeout(pollBetResults,1200);
+ setInterval(pollBetResults,3500);
  pollTimer=setInterval(()=>{renderTimer();if(!currentRound||Date.now()>=new Date(currentRound.closesAt).getTime())loadRound();if(Math.floor(Date.now()/3000)!==Math.floor((Date.now()-1000)/3000))refreshPlayer();},1000);
 })();
