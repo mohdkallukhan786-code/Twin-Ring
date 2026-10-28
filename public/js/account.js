@@ -51,6 +51,10 @@
       const response = await fetch("/api/wallet/history", {credentials:"same-origin",headers:{Accept:"application/json"}});
       const data = await response.json().catch(()=>({}));
       if (!response.ok) { box.textContent = data.error || "Could not load requests."; return; }
+      const hasPending = data.requests.some(item => item.status === "pending");
+      const requestButton = document.getElementById("coinRequestButton");
+      requestButton.disabled = hasPending;
+      requestButton.textContent = hasPending ? "Pending request — awaiting review" : "Submit coin request";
       if (!data.requests.length) { box.textContent = "No coin requests yet."; return; }
       box.replaceChildren();
       data.requests.forEach(item => {
@@ -68,8 +72,8 @@
       const response=await fetch("/api/wallet/requests",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({amountVC:Number(document.getElementById("coinAmount").value),note:document.getElementById("coinNote").value})});
       const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||"Could not submit request.");
       coinMessage.className="form-message success"; coinMessage.textContent="Request submitted. The administrator must approve it before coins are added."; coinForm.reset(); await loadCoinRequests();
-    } catch(err) { coinMessage.className="form-message error"; coinMessage.textContent=err.message||"Network error."; }
-    finally { button.disabled=false; }
+    } catch(err) { coinMessage.className="form-message error"; coinMessage.textContent=err.message||"Network error."; await loadCoinRequests(); }
+    finally { if(!document.querySelector("#coinRequestButton").textContent.startsWith("Pending request")) button.disabled=false; }
   });
 
   loginTab.addEventListener("click", () => setMode("login"));
