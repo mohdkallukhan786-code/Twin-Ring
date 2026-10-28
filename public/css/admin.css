@@ -2,5 +2,44 @@
 @media(max-width:1050px){.app-shell{grid-template-columns:200px minmax(0,1fr)}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content-grid{grid-template-columns:1fr}.sidebar{padding-left:9px;padding-right:9px}.main-panel{padding:20px 16px}}
 @media(max-width:680px){.topbar{height:52px;padding:0 13px}.top-meta{font-size:8px;letter-spacing:.5px}.app-shell{display:block;min-height:calc(100vh - 52px)}.sidebar{position:sticky;top:0;z-index:20;height:auto;min-height:0;padding:7px 8px;background:#0c0e12f5;border-right:0;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.side-brand{display:none}.sidebar nav{display:flex;gap:5px;overflow-x:auto;padding-bottom:1px}.nav-item{flex:0 0 auto;width:auto;white-space:nowrap;padding:9px 10px;font-size:10px;gap:6px}.nav-item>span{font-size:13px;width:auto}.nav-item .badge{padding:1px 5px}.side-bottom{display:none}.main-panel{padding:17px 11px 10px}.pagebar{align-items:flex-start;flex-direction:column;margin-bottom:18px;gap:12px}.pagebar h1{font-size:23px}.page-actions{width:100%;justify-content:space-between}.live-pill{font-size:8px}.welcome{padding:18px}.welcome h2{font-size:22px}.welcome-mark{font-size:55px}.stats-grid{gap:8px}.stat-card{padding:13px}.stat-card strong{font-size:22px}.stat-label{font-size:8px}.content-grid{gap:10px}.panel{padding:13px}.auth-wrap{margin-top:28px}.auth-card{padding:22px}.toolbar{align-items:stretch;flex-wrap:wrap}.toolbar label,.toolbar .search-label{flex:1 1 100%;max-width:none}.toolbar button{align-self:flex-start}.request{padding:12px}.app-footer{line-height:1.8}}
 
-/* Phase 7D-2 communications form */
-.announcement-form{display:grid;gap:12px}.announcement-form label{display:grid;gap:7px;font-size:13px;color:var(--muted)}.announcement-form input,.announcement-form textarea{width:100%;box-sizing:border-box;background:#111;color:var(--text,#f5f5f5);border:1px solid #393939;border-radius:9px;padding:12px;font:inherit}.announcement-form textarea{resize:vertical;min-height:120px;line-height:1.5}.announcement-form input:focus,.announcement-form textarea:focus{outline:2px solid #b99a55;outline-offset:1px}
+/* Phase 8: clear, consistent admin dashboard polish. Layout and behavior unchanged. */
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+button{transition:filter .15s ease,transform .15s ease,border-color .15s ease}
+button:active{transform:translateY(1px)}
+.nav-item{min-height:44px;gap:10px}
+.nav-item span{width:22px;display:inline-flex;justify-content:center;flex:0 0 22px}
+.nav-item[data-section="audit"]{margin-top:auto;border-top:1px solid var(--line);padding-top:13px}
+.sidebar nav{display:flex;flex-direction:column;gap:5px}
+.pagebar{gap:16px;align-items:center}
+.pagebar h1{letter-spacing:-.025em}
+.page-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stats-grid{align-items:stretch}
+.stat-card{min-width:0;overflow-wrap:anywhere}
+.stat-card .stat-label{line-height:1.45;min-height:2.5em;display:block}
+.panel,.stat-card,.welcome,.notice-card,.auth-card{border-radius:14px}
+.panel-head{gap:12px;flex-wrap:wrap}
+.panel-head h3{line-height:1.35}
+.toolbar{align-items:flex-end;gap:12px}
+.toolbar label{min-width:150px}
+.toolbar .search-label{flex:1 1 240px}
+.toolbar input,.toolbar select{min-height:42px}
+.toolbar button,.page-actions button{min-height:42px;white-space:nowrap}
+.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-wrap table{width:100%;border-collapse:separate;border-spacing:0}
+.table-wrap th{position:sticky;top:0;z-index:1;line-height:1.4;white-space:nowrap}
+.table-wrap td{line-height:1.5;vertical-align:top}
+.table-wrap td,.table-wrap th{padding:11px 12px}
+.empty{padding:18px 12px;line-height:1.6}
+.message:empty{display:none}
+.small-note{line-height:1.65;max-width:80ch}
+.app-footer{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media(max-width:760px){
+  .pagebar{align-items:flex-start;flex-direction:column}
+  .page-actions{width:100%;justify-content:space-between}
+  .toolbar{align-items:stretch}
+  .toolbar label,.toolbar .search-label{flex:1 1 100%;min-width:0}
+  .toolbar button{flex:1 1 auto;align-self:stretch}
+  .table-wrap th,.table-wrap td{padding:10px 9px;font-size:12px}
+  .nav-item[data-section="audit"]{margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
