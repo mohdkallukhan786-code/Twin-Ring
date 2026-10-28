@@ -1,1 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101010"><title>Transactions · WinGo</title><link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/layout.css"><link rel="stylesheet" href="/css/pages.css"><link rel="stylesheet" href="/css/history.css"></head><body><header class="page-topbar"><a class="back-link" href="/" aria-label="Back to Play">‹</a><div class="brand"><span class="brand-mark">W</span><span>Win<span class="gold">Go</span></span></div><span class="page-caption">VIRTUAL COINS</span></header><main class="page-shell"><header class="page-heading"><div><h1>Transactions</h1><p>Review virtual coin requests and account activity.</p></div></header><section class="page-card"><p>For now, your account page contains your virtual coin balance and recent coin requests.</p><a class="page-link" href="/wallet"><span class="page-icon">◆</span><span><strong>Open wallet</strong><small>View balance and request history</small></span></a><p class="muted">A dedicated transaction ledger view will be connected to a read-only server endpoint in a later phase. This page does not fabricate transaction rows.</p></section></main><nav class="bottom-nav" aria-label="Main navigation"><a class="nav-item" data-nav="home" href="/"><span>🎮</span>Play</a><a class="nav-item" data-nav="results" href="/results"><span>📊</span>Results</a><a class="nav-item" data-nav="mybets" href="/my-bets"><span>📜</span>My Bets</a><a class="nav-item" data-nav="wallet" href="/wallet"><span>◆</span>Wallet</a><a class="nav-item" data-nav="profile" href="/profile"><span>♙</span>Profile</a></nav><script>document.querySelectorAll('[data-nav]').forEach(n=>n.classList.toggle('active',n.dataset.nav==='wallet'));</script><script src="/js/api.js" defer></script><script src="/js/pages.js" defer></script><script src="/js/navigation.js" defer></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<title>Transactions · WinGo</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/history.css">
+<link rel="stylesheet" href="/css/accessibility.css">
+</head>
+<body>
+<header class="page-topbar">
+<a class="back-link" href="/profile" aria-label="Back to profile">‹</a>
+<div class="brand"><span class="brand-mark">W</span><span>Win<span class="gold">Go</span></span></div>
+<span class="page-caption">VIRTUAL COINS</span>
+</header>
+<main class="page-shell">
+<header class="page-heading"><div><h1>Transactions</h1><p>Your recorded virtual-coin balance changes. These are test coins only.</p></div></header>
+<section class="page-card">
+<div class="page-select-row">
+<select id="transactionFilter" aria-label="Filter transactions">
+<option value="all">All transactions</option>
+<option value="credit">Credits</option>
+<option value="debit">Debits</option>
+<option value="bet">Bet and fee activity</option>
+<option value="request">Coin request credits</option>
+</select>
+<button class="confirm-btn" id="refreshTransactions" type="button">Refresh</button>
+</div>
+<p class="muted" id="transactionSummary" role="status" aria-live="polite">Loading transaction history…</p>
+<div id="transactionsList"><div class="page-empty">Loading transactions…</div></div>
+<p class="muted">This page shows up to 50 recent ledger entries. A transaction amount below zero is a debit; a positive amount is a credit. Pending coin requests are not ledger credits.</p>
+</section>
+<section class="page-card"><a class="page-link" href="/wallet"><span class="page-icon">◆</span><span><strong>Open wallet</strong><small>Balance and virtual coin requests</small></span></a></section>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation">
+<a class="nav-item" data-nav="home" href="/"><span>🎮</span>Play</a>
+<a class="nav-item" data-nav="results" href="/results"><span>📊</span>Results</a>
+<a class="nav-item" data-nav="mybets" href="/my-bets"><span>📜</span>My Bets</a>
+<a class="nav-item" data-nav="wallet" href="/wallet"><span>◆</span>Wallet</a>
+<a class="nav-item" data-nav="profile" href="/profile"><span>♙</span>Profile</a>
+</nav>
+<script>document.querySelectorAll('[data-nav]').forEach(n=>n.classList.toggle('active',n.dataset.nav==='wallet'));</script>
+<script src="/js/navigation.js" defer></script>
+<script src="/js/transactions-page.js" defer></script>
+</body></html>
