@@ -3,7 +3,7 @@ const { getPool, ensurePhase3Schema } = require('./database');
 
 const MODES = [30, 60, 180, 300];
 const MAX_STAKE = 1000000;
-const FEE_BPS = 200; // 2% of stake, rounded up to the next whole virtual coin.
+const FEE_BPS = 200; // 2% of stake, rounded down to a whole virtual coin.
 const PAYOUTS = { colour: { Green: 2, Red: 2, Violet: 4.5 }, number: 9, size: 2 };
 
 async function ensureGameSchema() {
@@ -113,8 +113,8 @@ async function settleRound(roundId) {
         const player = await client.query('UPDATE players SET balance_vc=balance_vc+$1, updated_at=NOW() WHERE id=$2 RETURNING balance_vc', [payout, bet.player_id]);
         if (!player.rowCount) throw new Error(`Player ${bet.player_id} missing during settlement`);
         await client.query("UPDATE bets SET status='won', credited_return_vc=$1 WHERE id=$2", [payout, bet.id]);
-        await client.query(`INSERT INTO coin_transactions(player_id, amount_vc, balance_after_vc, transaction_type, bet_id)
-          VALUES($1,$2,$3,'bet_payout',$4)`, [bet.player_id, payout, player.rows[0].balance_vc, bet.id]);
+        await client.query(`INSERT INTO coin_transactions(player_id, amount_vc, balance_after_vc, transaction_type, bet_id, idempotency_key)
+          VALUES($1,$2,$3,'bet_payout',$4,$5)`, [bet.player_id, payout, player.rows[0].balance_vc, bet.id, `bet:${bet.id}:payout`]);
       } else {
         await client.query("UPDATE bets SET status='lost', credited_return_vc=0 WHERE id=$1", [bet.id]);
       }

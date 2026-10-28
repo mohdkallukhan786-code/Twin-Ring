@@ -82,8 +82,12 @@ async function ensurePhase3Schema() {
           balance_after_vc BIGINT NOT NULL CHECK (balance_after_vc >= 0),
           transaction_type VARCHAR(40) NOT NULL,
           created_by_admin_id BIGINT REFERENCES administrators(id),
+          idempotency_key VARCHAR(160),
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE coin_transactions ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(160);
+        CREATE UNIQUE INDEX IF NOT EXISTS coin_transactions_idempotency_key_uq
+          ON coin_transactions(idempotency_key) WHERE idempotency_key IS NOT NULL;
       `);
     })().catch(err => { phase3SchemaPromise = null; throw err; });
   }
