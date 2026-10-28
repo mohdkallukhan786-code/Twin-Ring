@@ -18,6 +18,7 @@
    $('modalText').classList.add('result-detail');$('modalOkay').textContent='CONTINUE';$('modalBackdrop').hidden=false;$('modalOkay').focus();
   }
  };
+ const modalRoot=$('modalBackdrop');if(modalRoot&&modalRoot.parentElement!==document.body)document.body.appendChild(modalRoot);
  const close=()=>{$('modalBackdrop').hidden=true;const m=$('modalBackdrop').querySelector('.modal');m.classList.remove('result-modal','result-win','result-loss');};
  $('modalClose').addEventListener('click',close);$('modalOkay').addEventListener('click',close);
  $('modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')close();});
@@ -48,11 +49,15 @@
  }
  function renderRecentResults(rounds){
   const host=$('recentResults');if(!host)return;
-  const recent=rounds.slice(0,10);
+  // The API normally returns newest first; sort explicitly so ordering stays correct if response order changes.
+  const recent=(Array.isArray(rounds)?rounds:[]).filter(r=>r&&r.resultNumber!==null&&r.resultNumber!==undefined&&Number.isInteger(Number(r.resultNumber))&&Number(r.resultNumber)>=0&&Number(r.resultNumber)<=9)
+   .slice().sort((a,b)=>new Date(b.closesAt||b.settledAt||0).getTime()-new Date(a.closesAt||a.settledAt||0).getTime()).slice(0,10);
   if(!recent.length){host.innerHTML='<span class="recent-placeholder">Results will appear after the first round settles.</span>';return;}
   host.innerHTML=recent.map(r=>{
-   const n=Number(r.resultNumber), colour=[0,2,4,6,8].includes(n)?'red':'green';
-   return `<button type="button" class="recent-result ${colour}" title="Period ${escapeHtml(r.periodId)} · ${escapeHtml(r.resultColour||'')} · ${n>=5?'Big':'Small'}" data-period="${escapeHtml(r.periodId)}"><span>${n}</span><small>${n>=5?'B':'S'}</small></button>`;
+   const n=Number(r.resultNumber), violet=n===0||n===5, green=[1,3,5,7,9].includes(n), colour=green?'green':'red';
+   const classes=`recent-result ${colour}${violet?' violet-result'+(green?' green-base':''):''}`;
+   const label=`Period ${escapeHtml(r.periodId)} · ${green?'Green':'Red'}${violet?' + Violet':''} · ${n>=5?'Big':'Small'}`;
+   return `<button type="button" class="${classes}" title="${label}" aria-label="${label}" data-period="${escapeHtml(r.periodId)}"><span>${n}</span>${violet?'<small class="result-violet-tag">VIOLET</small>':`<small>${n>=5?'BIG':'SMALL'}</small>`}</button>`;
   }).join('');
  }
  function renderHistory(rounds){
