@@ -1,14 +1,1 @@
-(()=>{
- const target=document.getElementById('resultsPanel');
- document.querySelectorAll('[data-nav]').forEach(button=>button.addEventListener('click',()=>{
-  document.querySelectorAll('.nav-item').forEach(item=>item.classList.toggle('active',item===button));
-  if(button.dataset.nav==='history'){
-   target.scrollIntoView({behavior:'smooth',block:'start'});
-   document.querySelector('.tab[data-tab="history"]')?.click();
-  }else if(button.dataset.nav==='wallet'||button.dataset.nav==='profile'){
-   location.href='/account.html';
-  }else{
-   window.scrollTo({top:0,behavior:'smooth'});
-  }
- }));
-})();
+(()=>{const routes={home:'/',play:'/',results:'/results',history:'/game-history',mybets:'/my-bets',wallet:'/wallet',profile:'/profile'};document.querySelectorAll('[data-nav]').forEach(el=>el.addEventListener('click',()=>{const route=routes[el.dataset.nav]||'/';if(location.pathname!==route)location.href=route;else if(route==='/')window.scrollTo({top:0,behavior:'smooth'});}));})();
