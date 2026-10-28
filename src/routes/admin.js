@@ -60,11 +60,29 @@ router.get("/game-status",async(_req,res)=>{
  try { const r=await getPool().query(`SELECT mode_seconds,period_id,opens_at,closes_at,status,result_number,result_colour FROM game_rounds WHERE period_id IN (SELECT period_id FROM game_rounds WHERE opens_at<=NOW() AND closes_at>NOW()) ORDER BY mode_seconds`); const bets=await getPool().query(`SELECT r.mode_seconds,COUNT(b.id)::int AS bet_count,COALESCE(SUM(b.stake_vc),0)::text AS stake_vc FROM game_rounds r LEFT JOIN bets b ON b.round_id=r.id AND b.status='accepted' WHERE r.opens_at<=NOW() AND r.closes_at>NOW() GROUP BY r.mode_seconds`); res.json({rounds:r.rows.map(x=>({...x,id:x.period_id,modeSeconds:Number(x.mode_seconds)})),exposure:bets.rows.map(x=>({modeSeconds:Number(x.mode_seconds),betCount:x.bet_count,stakeVC:Number(x.stake_vc)}))}); } catch(err) { console.error("Admin game status failed:",err.message); res.status(500).json({error:"Could not load live game status."}); }
 });
 router.get("/system",async(_req,res)=>{
- let database="unavailable";
- try{await getPool().query("SELECT 1");database="connected";}catch{}
+ const db=getPool();
+ let database="unavailable",databaseLatencyMs=null,pendingRequests=null,activeRounds=null;
+ const dbStarted=Date.now();
+ try{
+  await db.query("SELECT 1");
+  database="connected";
+  databaseLatencyMs=Date.now()-dbStarted;
+  const [pending,rounds]=await Promise.all([
+   db.query("SELECT COUNT(*)::int AS count FROM coin_requests WHERE status='pending'"),
+   db.query("SELECT COUNT(*)::int AS count FROM game_rounds WHERE opens_at<=NOW() AND closes_at>NOW()")
+  ]);
+  pendingRequests=pending.rows[0].count;
+  activeRounds=rounds.rows[0].count;
+ }catch{}
  const seconds=Math.max(0,Math.floor(process.uptime()));
- const uptime=`${Math.floor(seconds/3600)}h ${Math.floor((seconds%3600)/60)}m`;
- res.json({database,uptime,environment:process.env.NODE_ENV||"development",realMoneyPayments:"disabled",gameEngine:"connected"});
+ const uptime=`${Math.floor(seconds/86400)}d ${Math.floor((seconds%86400)/3600)}h ${Math.floor((seconds%3600)/60)}m`;
+ res.json({
+  status:database==="connected"?"operational":"degraded",
+  database,databaseLatencyMs,uptime,uptimeSeconds:seconds,
+  environment:process.env.NODE_ENV||"development",
+  realMoneyPayments:"disabled",gameEngine:"managed by server process",
+  pendingRequests,activeRounds,checkedAt:new Date().toISOString()
+ });
 });
 router.get("/requests",async(req,res)=>{try{const status=["pending","approved","rejected","all"].includes(req.query.status)?req.query.status:"pending";const r=await getPool().query(`SELECT cr.id,cr.player_id,p.phone_number,cr.amount_vc,cr.status,cr.player_note,cr.admin_note,cr.created_at,cr.reviewed_at FROM coin_requests cr JOIN players p ON p.id=cr.player_id WHERE ($1='all' OR cr.status=$1) ORDER BY CASE WHEN cr.status='pending' THEN 0 ELSE 1 END,cr.created_at DESC LIMIT 200`,[status]);res.json({requests:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}catch(err){console.error("Admin requests failed:",err.message);res.status(500).json({error:"Could not load requests."});}});
 router.post("/requests/:id/review",async(req,res)=>{
