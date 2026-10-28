@@ -1,7 +1,7 @@
 const router = require("express").Router();
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
-const { getPool, ensureAuthSchema } = require("../services/database");
+const { getPool, ensurePhase3Schema } = require("../services/database");
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -38,7 +38,7 @@ function requireDatabase(_req, res, next) {
 
 router.use(requireDatabase, async (_req, res, next) => {
   try {
-    await ensureAuthSchema();
+    await ensurePhase3Schema();
     next();
   } catch (err) {
     console.error("Auth database is not ready:", err.message);
@@ -86,6 +86,12 @@ router.post("/register", authLimiter, async (req, res) => {
        VALUES ($1, $2, $3)
        RETURNING id, phone_number, balance_vc, created_at`,
       [phone, passwordHash, startingBalance]
+    );
+    // Record the starting virtual balance in the same transaction as account creation.
+    await client.query(
+      `INSERT INTO coin_transactions(player_id, amount_vc, balance_after_vc, transaction_type, idempotency_key)
+       VALUES ($1, $2, $2, 'starting_balance', $3)`,
+      [created.rows[0].id, startingBalance, `player:${created.rows[0].id}:opening-balance`]
     );
     await client.query("COMMIT");
     const player = created.rows[0];

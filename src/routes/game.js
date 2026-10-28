@@ -77,8 +77,10 @@ router.post('/bets', requirePlayer, async (req, res) => {
     const debited = await client.query('UPDATE players SET balance_vc=balance_vc-$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc', [totalCost, req.session.playerId]);
     const inserted = await client.query(`INSERT INTO bets(player_id,round_id,bet_type,selection,stake_vc,service_fee_vc,idempotency_key,status)
       VALUES($1,$2,$3,$4,$5,$6,$7,'accepted') RETURNING id,round_id,stake_vc,service_fee_vc,status,created_at`, [req.session.playerId, roundResult.rows[0].id, type, selection, stake, fee, key]);
-    await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,bet_id)
-      VALUES($1,$2,$3,'bet_stake',$4),($1,$5,$6,'bet_service_fee',$4)`, [req.session.playerId, -stake, balance - stake, inserted.rows[0].id, -fee, balance - totalCost]);
+    await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,bet_id,idempotency_key)
+      VALUES($1,$2,$3,'bet_stake',$4,$7),($1,$5,$6,'bet_service_fee',$4,$8)`,
+      [req.session.playerId, -stake, balance - stake, inserted.rows[0].id, -fee, balance - totalCost,
+       `bet:${inserted.rows[0].id}:stake`, `bet:${inserted.rows[0].id}:fee`]);
     await client.query('COMMIT');
     res.status(201).json({ ok:true, bet:{id:String(inserted.rows[0].id),periodId:roundResult.rows[0].period_id,betType:type,selection,stakeVC:stake,serviceFeeVC:fee,status:'accepted'}, balanceVC:balance-totalCost, totalCostVC:totalCost });
   } catch (err) {
