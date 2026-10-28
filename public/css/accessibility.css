@@ -1,0 +1,19 @@
+.accessibility-panel{margin:14px 0 100px;padding:0 14px}
+.accessibility-panel details{padding:13px 0}
+.accessibility-panel summary{cursor:pointer;font-weight:700;min-height:28px;display:flex;align-items:center;gap:8px}
+.accessibility-controls{display:grid;gap:14px;padding:14px 0 4px}
+.a11y-size-control{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.a11y-size-control>div{display:flex;gap:8px}
+.a11y-size-control button{min-width:42px;min-height:40px;border:1px solid #555;border-radius:9px;background:#202020;color:#fff;font-weight:700}
+.a11y-size-control button[aria-pressed="true"]{border-color:#e8bd62;background:#40351f;color:#ffe4a2}
+.a11y-toggle{display:flex;align-items:center;gap:10px;min-height:38px;cursor:pointer}
+.a11y-toggle input{width:20px;height:20px;accent-color:#e8bd62}
+.accessibility-help{margin:0;color:#bcbcbc;font-size:12px;line-height:1.5}
+html.a11y-text-large{font-size:110%}html.a11y-text-larger{font-size:120%}
+html.a11y-high-contrast body{background:#000!important;color:#fff!important}
+html.a11y-high-contrast .panel,html.a11y-high-contrast .round-card,html.a11y-high-contrast .topbar,html.a11y-high-contrast .bottom-nav{background:#000!important;color:#fff!important;border-color:#fff!important}
+html.a11y-high-contrast .muted,html.a11y-high-contrast .accessibility-help,html.a11y-high-contrast .timer-note,html.a11y-high-contrast .period-label{color:#fff!important}
+html.a11y-high-contrast button,html.a11y-high-contrast input,html.a11y-high-contrast select{outline-color:#ffeb3b}
+html.a11y-high-contrast .history-row,html.a11y-high-contrast .bet-history-card,html.a11y-high-contrast .history-tools input,html.a11y-high-contrast .history-tools select{border-color:#fff!important}
+html.a11y-reduced-motion *,html.a11y-reduced-motion *::before,html.a11y-reduced-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(max-width:420px){.accessibility-panel{padding:0 10px}.a11y-size-control{align-items:flex-start;flex-direction:column}}
