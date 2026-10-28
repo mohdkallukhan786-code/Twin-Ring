@@ -47,7 +47,16 @@
  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===b.dataset.tab));
   if(b.dataset.tab==='myhistory'){
-   try{const d=await window.WinGoApi.myBets();const host=$('historyContent');if(!d.bets.length){host.innerHTML='<div class="empty-state">You have not placed any bets yet.</div>';return;}host.innerHTML='<div class="history-head"><span>Period</span><span>Selection</span><span>Stake</span><span>Status</span></div>'+d.bets.map(x=>`<div class="history-row"><span>${escapeHtml(x.periodId)}</span><strong>${escapeHtml(x.selection)}</strong><span>${x.stakeVC} VC</span><span>${escapeHtml(x.status)}</span></div>`).join('');}catch(e){window.WinGoUI.toast(e.message);}
+   try{
+    const d=await window.WinGoApi.myBets();const host=$('historyContent');
+    if(!d.bets.length){host.innerHTML='<div class="empty-state">You have not placed any bets yet.</div>';return;}
+    host.innerHTML='<div class="bet-history-list">'+d.bets.map(x=>{
+     const settled=x.resultNumber!==null&&x.resultNumber!==undefined;
+     const result=settled?`${x.resultNumber} · ${Number(x.resultNumber)>=5?'Big':'Small'} · ${x.resultNumber===0?'Red + Violet':x.resultNumber===5?'Green + Violet':[0,2,4,6,8].includes(Number(x.resultNumber))?'Red':'Green'}`:'Awaiting result';
+     const status=String(x.status||'pending').toUpperCase();
+     return `<article class="bet-history-card"><div class="bet-history-top"><span class="bet-period">${escapeHtml(x.periodId)}</span><span class="bet-status ${escapeHtml(x.status)}">${escapeHtml(status)}</span></div><div class="bet-history-selection">${escapeHtml(x.betType)}: <strong>${escapeHtml(x.selection)}</strong></div><div class="bet-history-grid"><div><small>Stake</small><strong>${Number(x.stakeVC).toLocaleString('en-IN')} VC</strong></div><div><small>Service fee</small><strong>${Number(x.serviceFeeVC).toLocaleString('en-IN')} VC</strong></div><div><small>Credited return</small><strong>${Number(x.creditedReturnVC).toLocaleString('en-IN')} VC</strong></div></div><div class="bet-history-result"><small>Round result</small><span>${escapeHtml(result)}</span></div></article>`;
+    }).join('')+'</div>';
+   }catch(e){window.WinGoUI.toast(e.message);}
   }else if(b.dataset.tab==='chart'){
    const d=await window.WinGoApi.history(window.WinGoState.modeSeconds).catch(()=>({rounds:[]}));
    $('historyContent').innerHTML=d.rounds.length?'<div class="empty-state">Recent results (oldest to newest):<br>'+d.rounds.slice().reverse().map(r=>`${escapeHtml(r.resultNumber)} · ${escapeHtml(r.resultColour)} · ${Number(r.resultNumber)>=5?'Big':'Small'}`).join('<br>')+'</div>':'<div class="empty-state">Chart data will appear after rounds settle.</div>';
