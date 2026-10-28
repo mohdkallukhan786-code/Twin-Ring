@@ -12,6 +12,32 @@ router.get("/history", async (req,res)=>{
     res.json({requests:result.rows.map(r=>({...r,id:String(r.id),amountVC:Number(r.amount_vc)}))});
   } catch(err) { console.error("Wallet history failed:",err.message); res.status(500).json({error:"Could not load request history."}); }
 });
+
+router.get("/transactions", async (req,res)=>{
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit,10) || 50));
+  try {
+    const result = await getPool().query(
+      `SELECT id, amount_vc, balance_after_vc, transaction_type, request_id, created_at
+       FROM coin_transactions
+       WHERE player_id=$1
+       ORDER BY created_at DESC, id DESC
+       LIMIT $2`,
+      [req.session.playerId, limit]
+    );
+    res.json({transactions: result.rows.map(r=>({
+      id:String(r.id),
+      amountVC:Number(r.amount_vc),
+      balanceAfterVC:Number(r.balance_after_vc),
+      type:r.transaction_type,
+      requestId:r.request_id === null ? null : String(r.request_id),
+      createdAt:r.created_at
+    }))});
+  } catch(err) {
+    console.error("Player transaction history failed:",err.message);
+    res.status(500).json({error:"Could not load transaction history."});
+  }
+});
+
 router.post("/requests", async (req,res)=>{
   const amount=Number(req.body && req.body.amountVC);
   const note=typeof (req.body && req.body.note)==="string" ? req.body.note.trim().slice(0,250) : "";
