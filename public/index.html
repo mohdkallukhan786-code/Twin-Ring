@@ -5,7 +5,7 @@
 <title>WinGo</title>
 <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/layout.css">
 <link rel="stylesheet" href="/css/game.css"><link rel="stylesheet" href="/css/betting.css">
-<link rel="stylesheet" href="/css/history.css"><link rel="stylesheet" href="/css/mobile.css"><link rel="stylesheet" href="/css/accessibility.css">
+<link rel="stylesheet" href="/css/history.css"><link rel="stylesheet" href="/css/mobile.css"><link rel="stylesheet" href="/css/pages.css">
 </head><body>
 <header class="topbar"><button class="icon-btn" id="menuButton" aria-label="Open menu">☰</button>
 <div class="brand"><span class="brand-mark">W</span><span>Win<span class="gold">Go</span></span></div>
@@ -23,8 +23,7 @@
  <div class="recent-results-heading"><strong>Last 10 results</strong><span>Latest settled rounds</span></div>
  <div id="recentResults" class="recent-results-list"><span class="recent-placeholder">Loading results…</span></div>
 </section>
-<section class="quick-actions"><button class="quick-action" data-tab="history"><span class="quick-icon">▤</span><span>Game history</span><b>›</b></button>
-<button class="quick-action" data-tab="chart"><span class="quick-icon">▥</span><span>Chart</span><b>›</b></button><button class="quick-action" data-tab="myhistory"><span class="quick-icon">◷</span><span>My history</span><b>›</b></button></section>
+<section class="quick-actions"><a class="quick-action" href="/results"><span class="quick-icon">▥</span><span>Results & chart</span><b>›</b></a><a class="quick-action" href="/my-bets"><span class="quick-icon">◷</span><span>My bets</span><b>›</b></a><a class="quick-action" href="/wallet"><span class="quick-icon">◆</span><span>Wallet</span><b>›</b></a></section>
 <section class="panel betting-panel">
 <div class="section-heading"><div><span class="heading-dot green-dot"></span>Select colour</div><span class="muted">Choose your bet</span></div>
 <div class="colour-grid"><button class="colour-bet green" data-bet-type="colour" data-selection="Green">Green</button><button class="colour-bet violet" data-bet-type="colour" data-selection="Violet">Violet</button><button class="colour-bet red" data-bet-type="colour" data-selection="Red">Red</button></div>
@@ -51,17 +50,9 @@
 <section class="panel how-panel"><div class="section-heading"><div><span class="heading-dot gold-dot"></span>How to play</div><span class="muted">Rules & payouts</span></div>
 <div class="rules-grid"><div><b>Green</b><span>2× · 1, 3, 5, 7, 9</span></div><div><b>Red</b><span>2× · 0, 2, 4, 6, 8</span></div><div><b>Violet</b><span>4.5× · 0 or 5</span></div><div><b>Number</b><span>9× · exact result</span></div><div><b>Big</b><span>2× · 5–9</span></div><div><b>Small</b><span>2× · 0–4</span></div></div>
 <p class="rule-footnote">Payout labels represent total credited return, not profit on top of stake. Reference rules include a 2% service fee. Final calculations must be implemented and tested server-side before live betting is enabled.</p></section>
-<section class="panel accessibility-panel" aria-labelledby="accessibilityTitle">
-<details id="accessibilityDetails"><summary id="accessibilityTitle">♿ Display & accessibility options</summary>
-<div class="accessibility-controls">
-<div class="a11y-size-control"><span>Text size</span><div role="group" aria-label="Text size"><button type="button" data-text-size="normal" aria-pressed="true">A</button><button type="button" data-text-size="large" aria-pressed="false">A+</button><button type="button" data-text-size="larger" aria-pressed="false">A++</button></div></div>
-<label class="a11y-toggle"><input type="checkbox" id="highContrastToggle"><span>High contrast</span></label>
-<label class="a11y-toggle"><input type="checkbox" id="reducedMotionToggle"><span>Reduce motion and animations</span></label>
-<p class="accessibility-help">These display preferences are saved on this device. They do not change game rules, results, or account data.</p>
-</div></details></section>
 </main>
-<nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-nav="home"><span>⌂</span>Home</button><button class="nav-item" data-nav="history"><span>▤</span>History</button><button class="nav-item" data-nav="wallet"><span>◆</span>Virtual coins</button><button class="nav-item" data-nav="profile"><span>♙</span>Profile</button></nav>
+<nav class="bottom-nav" aria-label="Main navigation"><a class="nav-item active" data-nav="home" href="/"><span>🎮</span>Play</a><a class="nav-item" data-nav="results" href="/results"><span>📊</span>Results</a><a class="nav-item" data-nav="mybets" href="/my-bets"><span>📜</span>My Bets</a><a class="nav-item" data-nav="wallet" href="/wallet"><span>◆</span>Wallet</a><a class="nav-item" data-nav="profile" href="/profile"><span>♙</span>Profile</a></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-symbol">ⓘ</div><h2 id="modalTitle">Game rules</h2><p id="modalText">This foundation preview does not accept bets yet.</p><button class="confirm-btn modal-ok" id="modalOkay">Okay</button></section></div>
-<script src="/js/state.js" defer></script><script src="/js/api.js" defer></script><script src="/js/selection.js" defer></script><script src="/js/navigation.js" defer></script><script src="/js/app.js" defer></script><script src="/js/accessibility.js" defer></script>
+<script src="/js/state.js" defer></script><script src="/js/api.js" defer></script><script src="/js/selection.js" defer></script><script src="/js/navigation.js" defer></script><script src="/js/app.js" defer></script>
 </body></html>
