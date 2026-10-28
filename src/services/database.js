@@ -85,6 +85,18 @@ async function ensurePhase3Schema() {
           idempotency_key VARCHAR(160),
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        CREATE TABLE IF NOT EXISTS admin_audit_log (
+          id BIGSERIAL PRIMARY KEY,
+          admin_id BIGINT REFERENCES administrators(id),
+          admin_username VARCHAR(40) NOT NULL,
+          action VARCHAR(40) NOT NULL,
+          request_id BIGINT,
+          player_id BIGINT,
+          amount_vc BIGINT,
+          details JSONB NOT NULL DEFAULT '{}'::jsonb,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS admin_audit_log_created_idx ON admin_audit_log(created_at DESC);
         ALTER TABLE coin_transactions ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(160);
         CREATE UNIQUE INDEX IF NOT EXISTS coin_transactions_idempotency_key_uq
           ON coin_transactions(idempotency_key) WHERE idempotency_key IS NOT NULL;
