@@ -100,3 +100,74 @@
  .modal.result-modal .result-period-line,.modal.result-modal .result-bet-line{ font-size:clamp(8px,2.4vw,9px); }
  .modal.result-modal .modal-ok{ margin-top:20px; }
 }
+
+/* Corrective layout: keep every result detail inside the artwork's safe center column. */
+.modal.result-modal {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 112px 28px 30px !important;
+  gap: 0;
+}
+.modal.result-modal h2 {
+  flex: 0 0 auto;
+  margin: 0 0 12px !important;
+  padding: 0 4px;
+  line-height: 1.08 !important;
+  text-align: center !important;
+  overflow-wrap: normal;
+}
+.modal.result-modal p#modalText {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center !important;
+  justify-content: flex-start;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 2px;
+  gap: 6px !important;
+  text-align: center !important;
+  line-height: 1.2 !important;
+}
+.modal.result-modal .result-chips {
+  flex: 0 0 auto;
+  margin: 0 0 9px !important;
+  width: 100%;
+  justify-content: center !important;
+  gap: 5px;
+}
+.modal.result-modal .result-credit-label { margin: 0 !important; line-height: 1.2; }
+.modal.result-modal .result-main-amount { margin: 0 0 5px !important; line-height: 1 !important; }
+.modal.result-modal .result-period-line,
+.modal.result-modal .result-bet-line {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.modal.result-modal .result-bet-line { padding: 0 3px; }
+.modal.result-modal .modal-ok {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 100%;
+  min-height: 38px;
+  margin: 16px auto 0 !important;
+}
+@media (max-width: 420px) {
+  .modal.result-modal { padding-left: 24px !important; padding-right: 24px !important; }
+  .modal.result-modal h2 { font-size: clamp(16px, 4.6vw, 20px) !important; }
+  .modal.result-modal p#modalText { gap: 5px !important; }
+  .modal.result-modal .result-main-amount { font-size: clamp(23px, 6.5vw, 29px) !important; }
+  .modal.result-modal .result-period-line,
+  .modal.result-modal .result-bet-line { font-size: 9px !important; }
+  .modal.result-modal .modal-ok { margin-top: 13px !important; }
+}
+@media (max-height: 650px) {
+  .modal.result-modal { padding-top: 20% !important; }
+  .modal.result-modal .modal-ok { margin-top: 10px !important; }
+}
