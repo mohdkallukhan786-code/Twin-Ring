@@ -81,3 +81,22 @@
 .modal.result-modal .modal-ok{position:relative;z-index:2;margin-top:14px;border:1px solid rgba(255,255,255,.75);border-radius:999px;background:linear-gradient(#fff4bd,#ffbd4b);color:#8d281b;font-weight:900;min-height:38px;box-shadow:0 4px 0 rgba(135,47,24,.28)}
 .modal.result-modal.result-loss .modal-ok{background:linear-gradient(#fff,#cbdff7);color:#315a83;box-shadow:0 4px 0 rgba(53,89,129,.25)}
 @media(max-height:650px){.modal.result-modal{width:min(88vw,calc((92dvh - 24px) * 1186 / 1624));padding-top:24%;padding-bottom:12px}.modal.result-modal .modal-close{top:20%;right:3%}.modal.result-modal h2{margin-bottom:8px}.modal.result-modal .modal-ok{margin-top:9px;min-height:32px}}
+
+/* WinGo result popup: align real text with the artwork's center column and keep details clear of the button */
+.modal.result-modal{ text-align:center; }
+.modal.result-modal h2{ display:block; width:100%; max-width:100%; text-align:center; position:relative; left:0; transform:none; line-height:1.12; }
+.modal.result-modal p#modalText{ width:100%; max-width:100%; box-sizing:border-box; align-items:center; text-align:center; }
+.modal.result-modal .result-chips{ width:100%; justify-content:center; align-items:center; }
+.modal.result-modal .result-credit-label,
+.modal.result-modal .result-main-amount,
+.modal.result-modal .result-period-line,
+.modal.result-modal .result-bet-line{ display:block; width:100%; box-sizing:border-box; text-align:center; }
+.modal.result-modal .result-period-line{ margin-top:2px; line-height:1.25; overflow-wrap:anywhere; }
+.modal.result-modal .result-bet-line{ max-width:100%; line-height:1.25; overflow-wrap:anywhere; text-wrap:balance; }
+.modal.result-modal .modal-ok{ display:block; width:100%; margin:22px auto 0; }
+@media(max-width:420px){
+ .modal.result-modal{ padding-left:24px; padding-right:24px; }
+ .modal.result-modal h2{ font-size:clamp(16px,4.8vw,20px); }
+ .modal.result-modal .result-period-line,.modal.result-modal .result-bet-line{ font-size:clamp(8px,2.4vw,9px); }
+ .modal.result-modal .modal-ok{ margin-top:20px; }
+}
