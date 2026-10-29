@@ -12,9 +12,12 @@
    const safe=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    modal.classList.remove('result-win','result-loss');modal.classList.add('result-modal',won?'result-win':'result-loss');
    const symbol=$('modalBackdrop').querySelector('.modal-symbol');
-   symbol.innerHTML=won?'<img class="result-animation" src="/assets/results/win-celebration.gif" alt="Celebration"><img class="result-badge" src="/assets/results/win-badge.png" alt="Win">':'<img class="result-badge result-loss-badge" src="/assets/results/loss-badge.png" alt="Loss">';
-   $('modalTitle').textContent=won?'YOU WON!':'ROUND COMPLETE';
-   $('modalText').innerHTML=`<span class="result-outcome ${won?'is-win':'is-loss'}">${won?'WIN':'LOSS'}</span><span class="result-number-large">${safe(n)} <small>${safe(colour)}</small></span><span class="result-detail-row"><small>Period</small><strong>${safe(bet.periodId)}</strong></span><span class="result-detail-row"><small>Your bet</small><strong>${safe(bet.betType)} · ${safe(bet.selection)}</strong></span><span class="result-detail-row"><small>Stake</small><strong>${Number(bet.stakeVC||0).toLocaleString('en-IN')} VC</strong></span><span class="result-credit ${won?'is-win':'is-loss'}"><small>${won?'Credited return':'Stake lost'}</small><strong>${Number(won?bet.creditedReturnVC:bet.stakeVC||0).toLocaleString('en-IN')} VC</strong></span>`;
+   symbol.innerHTML='';
+   $('modalTitle').textContent=won?'Congratulations!':'Better luck next time!';
+   const betTypeLabel=String(bet.betType||'').toLowerCase();
+   const sizeLabel=betTypeLabel.includes('size')||['big','small'].includes(String(bet.selection||'').toLowerCase())?String(bet.selection):([0,1,2,3,4].includes(n)?'Small':'Big');
+   const amount=Number(won?bet.creditedReturnVC:bet.stakeVC||0).toLocaleString('en-IN');
+   $('modalText').innerHTML=`<span class="result-chips"><b>${safe(colour)}</b><b>${safe(n)}</b><b>${safe(sizeLabel)}</b></span><span class="result-credit-label">${won?'Bonus':'Lost stake'}</span><strong class="result-main-amount">${amount} VC</strong><span class="result-period-line">Period: ${safe(bet.periodId)}</span><span class="result-bet-line">Your bet: ${safe(bet.betType)} · ${safe(bet.selection)} · ${Number(bet.stakeVC||0).toLocaleString('en-IN')} VC</span>`;
    $('modalText').classList.add('result-detail');$('modalOkay').textContent='CONTINUE';$('modalBackdrop').hidden=false;$('modalOkay').focus();
   }
  };
