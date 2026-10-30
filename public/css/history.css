@@ -121,12 +121,12 @@
   line-height:1.25 !important;
 }
 .modal.result-modal .result-main-amount{
-  margin-top:5px !important;
+  margin-top:7px !important;
   line-height:1.12 !important;
 }
 .modal.result-modal .result-period-line{
-  margin-top:5px !important;
-  line-height:1.35 !important;
+  margin-top:1px !important;
+  line-height:1.00 !important;
 }
 .modal.result-modal .result-bet-line{
   margin-top:1px !important;
