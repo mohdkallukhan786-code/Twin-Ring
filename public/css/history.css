@@ -122,6 +122,7 @@
 }
 .modal.result-modal .result-main-amount{
   margin-top:7px !important;
+  margin-bottom: -10px;
   line-height:1.12 !important;
 }
 .modal.result-modal .result-period-line{
