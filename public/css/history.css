@@ -103,14 +103,14 @@
 
 /* Reference-artwork alignment refinement: more headroom and clearer vertical rhythm */
 .modal.result-modal{
-  padding-top:126px !important;
+  padding-top:136px !important;
 }
 .modal.result-modal h2{
-  margin:0 0 17px !important;
+  margin:0 0 21px !important;
   line-height:1.16 !important;
 }
 .modal.result-modal p#modalText{
-  gap:12px !important;
+  gap:15px !important;
   line-height:1.4 !important;
 }
 .modal.result-modal .result-chips{
@@ -133,7 +133,7 @@
   line-height:1.35 !important;
 }
 .modal.result-modal .modal-ok{
-  margin-top:25px !important;
+  margin-top:35px !important;
 }
 @media(max-height:650px){
   .modal.result-modal{padding-top:27% !important;}
