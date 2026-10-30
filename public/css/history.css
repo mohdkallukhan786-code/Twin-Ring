@@ -100,3 +100,44 @@
  .modal.result-modal .result-period-line,.modal.result-modal .result-bet-line{ font-size:clamp(8px,2.4vw,9px); }
  .modal.result-modal .modal-ok{ margin-top:20px; }
 }
+
+/* Reference-artwork alignment refinement: more headroom and clearer vertical rhythm */
+.modal.result-modal{
+  padding-top:126px !important;
+}
+.modal.result-modal h2{
+  margin:0 0 17px !important;
+  line-height:1.16 !important;
+}
+.modal.result-modal p#modalText{
+  gap:12px !important;
+  line-height:1.4 !important;
+}
+.modal.result-modal .result-chips{
+  margin:4px 0 5px !important;
+}
+.modal.result-modal .result-credit-label{
+  margin-top:5px !important;
+  line-height:1.25 !important;
+}
+.modal.result-modal .result-main-amount{
+  margin-top:1px !important;
+  line-height:1.12 !important;
+}
+.modal.result-modal .result-period-line{
+  margin-top:5px !important;
+  line-height:1.35 !important;
+}
+.modal.result-modal .result-bet-line{
+  margin-top:3px !important;
+  line-height:1.35 !important;
+}
+.modal.result-modal .modal-ok{
+  margin-top:25px !important;
+}
+@media(max-height:650px){
+  .modal.result-modal{padding-top:27% !important;}
+  .modal.result-modal h2{margin-bottom:12px !important;}
+  .modal.result-modal p#modalText{gap:8px !important;}
+  .modal.result-modal .modal-ok{margin-top:14px !important;}
+}
