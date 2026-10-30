@@ -126,7 +126,8 @@
 }
 .modal.result-modal .result-period-line{
   margin-top:1px !important;
-  line-height:1.00 !important;
+  margin-bottom: -5px;
+  line-height:1.2 !important;
 }
 .modal.result-modal .result-bet-line{
   margin-top:1px !important;
