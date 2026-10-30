@@ -106,11 +106,11 @@
   padding-top:136px !important;
 }
 .modal.result-modal h2{
-  margin:0 0 21px !important;
+  margin:0 0 23px !important;
   line-height:1.16 !important;
 }
 .modal.result-modal p#modalText{
-  gap:15px !important;
+  gap:20px !important;
   line-height:1.4 !important;
 }
 .modal.result-modal .result-chips{
@@ -121,7 +121,7 @@
   line-height:1.25 !important;
 }
 .modal.result-modal .result-main-amount{
-  margin-top:1px !important;
+  margin-top:5px !important;
   line-height:1.12 !important;
 }
 .modal.result-modal .result-period-line{
@@ -129,11 +129,11 @@
   line-height:1.35 !important;
 }
 .modal.result-modal .result-bet-line{
-  margin-top:3px !important;
+  margin-top:1px !important;
   line-height:1.35 !important;
 }
 .modal.result-modal .modal-ok{
-  margin-top:35px !important;
+  margin-top:37px !important;
 }
 @media(max-height:650px){
   .modal.result-modal{padding-top:27% !important;}
