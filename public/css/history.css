@@ -136,8 +136,8 @@
   margin-top:37px !important;
 }
 @media(max-height:650px){
-  .modal.result-modal{padding-top:27% !important;}
+  .modal.result-modal{padding-top:20% !important;}
   .modal.result-modal h2{margin-bottom:12px !important;}
-  .modal.result-modal p#modalText{gap:100px !important;}
+  .modal.result-modal p#modalText{gap:2px !important;}
   .modal.result-modal .modal-ok{margin-top:14px !important;}
 }
