@@ -26,7 +26,7 @@ app.use(helmet({
     objectSrc:["'none'"], baseUri:["'self'"], frameAncestors:["'none'"]
   }}
 }));
-app.use(express.json({limit:"32kb"}));
+app.use(express.json({limit:"4mb"}));
 app.use("/api", apiLimiter);
 
 const pool = getPool();
