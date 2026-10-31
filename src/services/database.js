@@ -35,9 +35,6 @@ async function ensureAuthSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
-      INSERT INTO app_settings(setting_key, setting_value)
-        VALUES ('starting_balance_vc', to_jsonb(10000))
-        ON CONFLICT (setting_key) DO NOTHING;
     `).catch(err => {
       authSchemaPromise = null;
       throw err;

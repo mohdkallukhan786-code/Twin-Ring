@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { getPool, ensurePhase3Schema } = require('./database');
+const { ensureWalletAccountingSchema, recordWinningPayout } = require('./wallet-accounting');
 
 const MODES = [30, 60, 180, 300];
 const MAX_STAKE = 1000000;
@@ -42,6 +43,7 @@ async function ensureGameSchema() {
     CREATE INDEX IF NOT EXISTS idx_bets_round ON bets(round_id);
     ALTER TABLE coin_transactions ADD COLUMN IF NOT EXISTS bet_id BIGINT REFERENCES bets(id);
   `);
+  await ensureWalletAccountingSchema(db);
 }
 
 function resultColour(n) {
@@ -113,6 +115,7 @@ async function settleRound(roundId) {
         const player = await client.query('UPDATE players SET balance_vc=balance_vc+$1, updated_at=NOW() WHERE id=$2 RETURNING balance_vc', [payout, bet.player_id]);
         if (!player.rowCount) throw new Error(`Player ${bet.player_id} missing during settlement`);
         await client.query("UPDATE bets SET status='won', credited_return_vc=$1 WHERE id=$2", [payout, bet.id]);
+        await recordWinningPayout(client, bet, payout);
         await client.query(`INSERT INTO coin_transactions(player_id, amount_vc, balance_after_vc, transaction_type, bet_id, idempotency_key)
           VALUES($1,$2,$3,'bet_payout',$4,$5)`, [bet.player_id, payout, player.rows[0].balance_vc, bet.id, `bet:${bet.id}:payout`]);
       } else {
