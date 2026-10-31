@@ -75,23 +75,12 @@ router.post("/register", authLimiter, async (req, res) => {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-    const setting = await client.query(
-      "SELECT setting_value FROM app_settings WHERE setting_key = 'starting_balance_vc'"
-    );
-    const rawBalance = setting.rowCount ? Number(setting.rows[0].setting_value) : 10000;
-    const startingBalance = Number.isSafeInteger(rawBalance) && rawBalance >= 0 && rawBalance <= 1000000000 ? rawBalance : 10000;
     const passwordHash = await bcrypt.hash(password, 12);
     const created = await client.query(
       `INSERT INTO players(phone_number, password_hash, balance_vc)
-       VALUES ($1, $2, $3)
+       VALUES ($1, $2, 0)
        RETURNING id, phone_number, balance_vc, created_at`,
-      [phone, passwordHash, startingBalance]
-    );
-    // Record the starting virtual balance in the same transaction as account creation.
-    await client.query(
-      `INSERT INTO coin_transactions(player_id, amount_vc, balance_after_vc, transaction_type, idempotency_key)
-       VALUES ($1, $2, $2, 'starting_balance', $3)`,
-      [created.rows[0].id, startingBalance, `player:${created.rows[0].id}:opening-balance`]
+      [phone, passwordHash]
     );
     await client.query("COMMIT");
     const player = created.rows[0];
