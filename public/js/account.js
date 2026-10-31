@@ -40,40 +40,52 @@
     document.getElementById("subtitle").textContent = "Your player account is ready.";
     document.getElementById("signedPhone").textContent = player.phoneNumber;
     document.getElementById("signedBalance").textContent = Number(player.balanceVC).toLocaleString("en-IN");
-    loadCoinRequests();
+    loadWalletSections();
   }
 
-  const coinForm = document.getElementById("coinRequestForm");
-  const coinMessage = document.getElementById("coinRequestMessage");
-  async function loadCoinRequests() {
-    const box = document.getElementById("coinRequestHistory");
+  const depositForm = document.getElementById("depositForm");
+  const depositMessage = document.getElementById("depositMessage");
+  async function loadDepositInfo() {
+    const target=document.getElementById("depositInstructions");
     try {
-      const response = await fetch("/api/wallet/history", {credentials:"same-origin",headers:{Accept:"application/json"}});
-      const data = await response.json().catch(()=>({}));
-      if (!response.ok) { box.textContent = data.error || "Could not load requests."; return; }
-      const hasPending = data.requests.some(item => item.status === "pending");
-      const requestButton = document.getElementById("coinRequestButton");
-      requestButton.disabled = hasPending;
-      requestButton.textContent = hasPending ? "Pending request — awaiting review" : "Submit coin request";
-      if (!data.requests.length) { box.textContent = "No coin requests yet."; return; }
-      box.replaceChildren();
-      data.requests.forEach(item => {
-        const row=document.createElement("div"); row.className="request-row";
-        const amount=document.createElement("strong"); amount.textContent=`${Number(item.amountVC).toLocaleString("en-IN")} VC`;
-        const status=document.createElement("span"); status.className=`request-status ${item.status}`; status.textContent=item.status.toUpperCase();
-        const date=document.createElement("small"); date.textContent=new Date(item.created_at).toLocaleString();
-        row.append(amount,status,date); box.append(row);
-      });
-    } catch { box.textContent="Could not load requests. Please refresh."; }
+      const response=await fetch("/api/wallet/deposit-info",{credentials:"same-origin",headers:{Accept:"application/json"}});
+      const data=await response.json().catch(()=>({}));
+      target.textContent=response.ok?(data.instructions||"Deposit instructions have not been configured yet."):(data.error||"Could not load deposit instructions.");
+    } catch { target.textContent="Could not load deposit instructions. Please refresh."; }
   }
-  coinForm.addEventListener("submit", async event => {
-    event.preventDefault(); const button=document.getElementById("coinRequestButton"); button.disabled=true; coinMessage.className="form-message"; coinMessage.textContent="Submitting request…";
+  async function loadDepositHistory() {
+    const box=document.getElementById("depositHistory");
     try {
-      const response=await fetch("/api/wallet/requests",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({amountVC:Number(document.getElementById("coinAmount").value),note:document.getElementById("coinNote").value})});
-      const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||"Could not submit request.");
-      coinMessage.className="form-message success"; coinMessage.textContent="Request submitted. The administrator must approve it before coins are added."; coinForm.reset(); await loadCoinRequests();
-    } catch(err) { coinMessage.className="form-message error"; coinMessage.textContent=err.message||"Network error."; await loadCoinRequests(); }
-    finally { if(!document.querySelector("#coinRequestButton").textContent.startsWith("Pending request")) button.disabled=false; }
+      const response=await fetch("/api/wallet/history",{credentials:"same-origin",headers:{Accept:"application/json"}});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok){box.textContent=data.error||"Could not load deposit history.";return;}
+      if(!data.requests?.length){box.textContent="No deposit requests yet.";return;}
+      box.replaceChildren();
+      data.requests.forEach(item=>{
+        const row=document.createElement("div");row.className="request-row";
+        const details=document.createElement("strong");details.textContent=`${Number(item.amountVC).toLocaleString("en-IN")} VC · UTR ${item.utr}`;
+        const status=document.createElement("span");status.className=`request-status ${item.status}`;status.textContent=item.status.toUpperCase();
+        const date=document.createElement("small");date.textContent=new Date(item.created_at).toLocaleString();
+        row.append(details,status,date);if(item.hasScreenshot){const image=document.createElement("small");image.textContent="Screenshot attached";row.append(image);}if(item.admin_note){const note=document.createElement("small");note.textContent=`Admin note: ${item.admin_note}`;row.append(note);}box.append(row);
+      });
+    } catch { box.textContent="Could not load deposit history. Please refresh."; }
+  }
+  async function loadWalletSections(){await Promise.all([loadDepositInfo(),loadDepositHistory()]);}
+  depositForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=document.getElementById("depositButton");button.disabled=true;depositMessage.className="form-message";depositMessage.textContent="Submitting deposit request…";
+    try {
+      const file=document.getElementById("depositScreenshot").files[0];let screenshot="";
+      if(file){
+        if(!["image/jpeg","image/png"].includes(file.type))throw new Error("Screenshot must be a JPG or PNG image.");
+        if(file.size>2*1024*1024)throw new Error("Screenshot must be 2 MB or smaller.");
+        screenshot=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Could not read screenshot."));reader.readAsDataURL(file);});
+      }
+      const response=await fetch("/api/wallet/deposits",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({amountVC:Number(document.getElementById("depositAmount").value),utr:document.getElementById("depositUtr").value,screenshot})});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not submit deposit request.");
+      depositMessage.className="form-message success";depositMessage.textContent=`Deposit request #${data.request.id} submitted. Coins will be credited only after approval.`;depositForm.reset();await loadDepositHistory();
+    } catch(err){depositMessage.className="form-message error";depositMessage.textContent=err.message||"Network error. Please try again.";}
+    finally{button.disabled=false;}
   });
 
   loginTab.addEventListener("click", () => setMode("login"));
