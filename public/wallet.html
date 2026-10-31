@@ -46,9 +46,16 @@
 <div class="balance-card"><span>Virtual coin balance</span><strong><span id="signedBalance">0</span> <small>VC</small></strong></div>
 <p class="field-hint">These coins are for testing only. They cannot be purchased, withdrawn, or exchanged for money.</p>
 <section class="wallet-request">
-<h2>Request virtual coins</h2><p class="field-hint">This sends a request to the administrator. Coins are added only after approval. No real-money payment is available.</p>
-<form id="coinRequestForm"><label for="coinAmount">Amount (VC)</label><input id="coinAmount" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="e.g. 5000" required><label for="coinNote">Note (optional)</label><input id="coinNote" type="text" maxlength="250" placeholder="Optional message"><button class="primary-button" id="coinRequestButton" type="submit">Submit coin request</button><p id="coinRequestMessage" class="form-message" role="status" aria-live="polite"></p></form>
-<h3>My recent requests</h3><div id="coinRequestHistory" class="request-history">Sign in to view requests.</div>
+<h2>Deposit virtual coins</h2>
+<p class="field-hint">Submit your deposit details for manual verification. Coins are credited only after administrator approval. This game uses virtual coins; no payment is processed by this website.</p>
+<div class="deposit-instructions"><h3>Deposit instructions</h3><p id="depositInstructions" class="field-hint" aria-live="polite">Loading deposit instructions…</p></div>
+<form id="depositForm" enctype="multipart/form-data">
+<label for="depositAmount">Deposit amount (VC)</label><input id="depositAmount" name="amountVC" type="number" min="100" max="100000" step="1" inputmode="numeric" placeholder="Minimum 100 · Maximum 100,000" required>
+<label for="depositUtr">UTR / reference number</label><input id="depositUtr" name="utr" type="text" minlength="6" maxlength="80" autocomplete="off" placeholder="Enter your transaction reference" required>
+<label for="depositScreenshot">Screenshot (optional)</label><input id="depositScreenshot" name="screenshot" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png"><p class="field-hint">JPG or PNG only · Maximum 2 MB.</p>
+<button class="primary-button" id="depositButton" type="submit">Submit deposit request</button><p id="depositMessage" class="form-message" role="status" aria-live="polite"></p>
+</form>
+<h3>My recent deposit requests</h3><div id="depositHistory" class="request-history">Sign in to view requests.</div>
 </section>
 <button class="primary-button" id="logoutButton" type="button">Log out</button>
 <p class="form-message" id="signedMessage" role="status" aria-live="polite"></p>
