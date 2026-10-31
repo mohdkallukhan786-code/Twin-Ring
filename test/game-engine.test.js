@@ -41,3 +41,24 @@ test('payout multipliers match the current game configuration', () => {
   assert.equal(multiplierFor('size', 'Small'), 2);
   assert.equal(multiplierFor('unsupported', 'x'), null);
 });
+
+const { splitFifo, proportionalShares } = require('../src/services/wallet-accounting');
+
+test('FIFO funding consumes the oldest source first and rejects shortages', () => {
+  const lots = [
+    { id: 1, source_type: 'deposit', remaining_vc: 100 },
+    { id: 2, source_type: 'bonus', remaining_vc: 80 },
+    { id: 3, source_type: 'winnings', remaining_vc: 50 }
+  ];
+  assert.deepEqual(splitFifo(lots, 150).map(x => [x.sourceId, x.amountVC]), [[1,100],[2,50]]);
+  assert.throws(() => splitFifo(lots, 231), /Insufficient/);
+});
+
+test('winning payout is attributed proportionally with integer remainder preserved', () => {
+  const shares = proportionalShares([
+    { sourceId: 1, amountVC: 100 },
+    { sourceId: 2, amountVC: 200 }
+  ], 600);
+  assert.deepEqual(shares.map(x => x.payoutShareVC), [200,400]);
+  assert.equal(shares.reduce((n, x) => n + x.payoutShareVC, 0), 600);
+});
