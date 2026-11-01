@@ -3,9 +3,30 @@ const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const crypto = require("crypto");
 const { getPool, ensurePhase3Schema } = require("../services/database");
+const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
 const adminLimiter=rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:"draft-7",legacyHeaders:false,message:{error:"Too many admin attempts. Wait 15 minutes and try again."}});
 function safeEqual(a,b){ if(typeof a!=="string"||typeof b!=="string") return false; const aa=Buffer.from(a),bb=Buffer.from(b); return aa.length===bb.length && crypto.timingSafeEqual(aa,bb); }
-function requireDb(req,res,next){ if(!process.env.DATABASE_URL||!getPool()) return res.status(503).json({error:"Database is unavailable."}); ensurePhase3Schema().then(next).catch(err=>{console.error("Admin schema error:",err.message);res.status(503).json({error:"Admin service is not ready."});}); }
+let adminDepositSchemaPromise;
+async function ensureAdminDepositSchema(){
+ if(!adminDepositSchemaPromise){adminDepositSchemaPromise=(async()=>{
+  const db=getPool(); await ensurePhase3Schema(); await ensureWalletAccountingSchema(db);
+  await db.query(`CREATE TABLE IF NOT EXISTS deposit_requests (
+   id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id),
+   amount_vc BIGINT NOT NULL CHECK(amount_vc BETWEEN 100 AND 100000), utr VARCHAR(80) NOT NULL,
+   screenshot_mime VARCHAR(20), screenshot_data BYTEA,
+   status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+   admin_id BIGINT REFERENCES administrators(id), admin_note VARCHAR(250), reviewed_at TIMESTAMPTZ,
+   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+   CHECK((screenshot_mime IS NULL AND screenshot_data IS NULL) OR (screenshot_mime IN ('image/jpeg','image/png') AND screenshot_data IS NOT NULL))
+  );
+  ALTER TABLE deposit_requests ADD COLUMN IF NOT EXISTS admin_id BIGINT REFERENCES administrators(id);
+  CREATE INDEX IF NOT EXISTS deposit_requests_status_created_idx ON deposit_requests(status,created_at DESC);
+  CREATE INDEX IF NOT EXISTS deposit_requests_player_created_idx ON deposit_requests(player_id,created_at DESC);
+  INSERT INTO app_settings(setting_key,setting_value) VALUES('deposit_instructions',to_jsonb('Please follow the deposit instructions provided by the administrator. Deposits are manually verified.'::text)) ON CONFLICT(setting_key) DO NOTHING;`);
+ })().catch(err=>{adminDepositSchemaPromise=null;throw err;});}
+ await adminDepositSchemaPromise;
+}
+function requireDb(req,res,next){ if(!process.env.DATABASE_URL||!getPool()) return res.status(503).json({error:"Database is unavailable."}); ensureAdminDepositSchema().then(next).catch(err=>{console.error("Admin schema error:",err.message);res.status(503).json({error:"Admin service is not ready."});}); }
 function requireAdmin(req,res,next){if(!req.session.adminId)return res.status(401).json({error:"Admin login required."});next();}
 router.use(requireDb);
 router.get("/status",async(_req,res)=>{try{const r=await getPool().query("SELECT COUNT(*)::int AS count FROM administrators");res.json({setupRequired:r.rows[0].count===0});}catch{res.status(500).json({error:"Could not check administrator setup."});}});
@@ -76,4 +97,82 @@ router.post("/requests/:id/review",async(req,res)=>{
  const status=decision==="approve"?"approved":"rejected";await client.query("UPDATE coin_requests SET status=$1,admin_id=$2,admin_note=$3,reviewed_at=NOW() WHERE id=$4",[status,req.session.adminId,note,row.id]);await client.query("INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,amount_vc,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)",[req.session.adminId,req.session.adminUsername||"Administrator",decision==="approve"?"request_approved":"request_rejected",row.id,row.player_id,row.amount_vc,JSON.stringify({note:note||null})]);await client.query("COMMIT");res.json({ok:true,status,message:decision==="approve"?"Request approved and virtual coins credited.":"Request rejected."});
  }catch(err){try{await client.query("ROLLBACK")}catch{}console.error("Review request failed:",err.message);res.status(500).json({error:"Could not review request. No change was confirmed."});}finally{client.release();}
 });
+
+// Separate deposit administration (Phase 3). Deposit approval is independent
+// from the legacy generic coin-request workflow.
+let depositInstructionsCache = '';
+router.get('/deposit-instructions', async (_req,res)=>{
+ try {
+  const r=await getPool().query("SELECT setting_value FROM app_settings WHERE setting_key='deposit_instructions'");
+  const v=r.rows[0]?.setting_value;
+  res.json({instructions:typeof v==='string'?v:(v?.toString?.()||'')});
+ } catch(err){console.error('Admin deposit instructions read failed:',err.message);res.status(500).json({error:'Could not load deposit instructions.'});}
+});
+router.put('/deposit-instructions', async (req,res)=>{
+ const value=typeof req.body?.instructions==='string'?req.body.instructions.trim():'';
+ if(!value||value.length>2000)return res.status(400).json({error:'Instructions must contain 1–2,000 characters.'});
+ try{
+  await getPool().query(`INSERT INTO app_settings(setting_key,setting_value) VALUES('deposit_instructions',to_jsonb($1::text)) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()`,[value]);
+  await getPool().query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,'deposit_instructions_updated',$3::jsonb)`,[req.session.adminId,req.session.adminUsername||'Administrator',JSON.stringify({length:value.length})]);
+  res.json({ok:true,instructions:value});
+ }catch(err){console.error('Admin deposit instructions update failed:',err.message);res.status(500).json({error:'Could not save deposit instructions.'});}
+});
+router.get('/deposits', async (req,res)=>{
+ const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
+ const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,80):'';
+ try{
+  const r=await getPool().query(`SELECT d.id,d.player_id,p.phone_number,d.amount_vc,d.utr,d.status,d.admin_note,d.created_at,d.reviewed_at,(d.screenshot_data IS NOT NULL) AS has_screenshot
+   FROM deposit_requests d JOIN players p ON p.id=d.player_id
+   WHERE ($1='all' OR d.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR d.id::text=$2 OR d.utr ILIKE $3)
+   ORDER BY CASE WHEN d.status='pending' THEN 0 ELSE 1 END,d.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);
+  res.json({deposits:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc),hasScreenshot:x.has_screenshot}))});
+ }catch(err){console.error('Admin deposits load failed:',err.message);res.status(500).json({error:'Could not load deposit requests.'});}
+});
+router.get('/deposits/:id/screenshot', async (req,res)=>{
+ if(!/^\d+$/.test(req.params.id))return res.status(400).json({error:'Invalid deposit request.'});
+ try{const r=await getPool().query('SELECT screenshot_mime,screenshot_data FROM deposit_requests WHERE id=$1',[req.params.id]);if(!r.rowCount||!r.rows[0].screenshot_data)return res.status(404).json({error:'Screenshot not found.'});res.set('Content-Type',r.rows[0].screenshot_mime);res.set('Cache-Control','no-store');res.send(r.rows[0].screenshot_data);}
+ catch(err){console.error('Deposit screenshot read failed:',err.message);res.status(500).json({error:'Could not load screenshot.'});}
+});
+router.post('/deposits/:id/review', async (req,res)=>{
+ const id=req.params.id,decision=req.body?.decision;
+ const note=typeof req.body?.note==='string'?req.body.note.trim().slice(0,250):'';
+ if(!/^\d+$/.test(id)||!['approve','reject'].includes(decision))return res.status(400).json({error:'Invalid deposit request or decision.'});
+ if(decision==='reject'&&!note)return res.status(400).json({error:'A rejection reason is required.'});
+ const client=await getPool().connect();
+ try{
+  await client.query('BEGIN');
+  const found=await client.query('SELECT * FROM deposit_requests WHERE id=$1 FOR UPDATE',[id]);
+  if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Deposit request not found.'});}
+  const row=found.rows[0];
+  if(row.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'This deposit has already been reviewed.'});}
+  let bonus=0,credited=0,balanceAfter=null;
+  if(decision==='approve'){
+   const player=await client.query('SELECT id,balance_vc FROM players WHERE id=$1 FOR UPDATE',[row.player_id]);
+   if(!player.rowCount)throw new Error('Player account missing');
+   const prior=await client.query("SELECT COUNT(*)::int AS count FROM deposit_requests WHERE player_id=$1 AND status='approved'",[row.player_id]);
+   const approvedCount=prior.rows[0].count;
+   bonus=approvedCount===0?Math.floor(Number(row.amount_vc)*0.10):approvedCount===1?Math.floor(Number(row.amount_vc)*0.05):0;
+   credited=Number(row.amount_vc)+bonus;
+   const updated=await client.query('UPDATE players SET balance_vc=balance_vc+$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc',[credited,row.player_id]);
+   balanceAfter=Number(updated.rows[0].balance_vc);
+   // Source accounting: principal has 1x wagering; promotional bonus has 4x.
+   await client.query(`INSERT INTO wallet_sources(player_id,source_type,original_vc,remaining_vc,wagering_required_vc,reference_type,reference_id)
+    VALUES($1,'deposit',$2,$2,$2,'deposit',$3)`,[row.player_id,row.amount_vc,row.id]);
+   if(bonus>0)await client.query(`INSERT INTO wallet_sources(player_id,source_type,original_vc,remaining_vc,wagering_required_vc,reference_type,reference_id)
+    VALUES($1,'bonus',$2,$2,$3,'deposit_bonus',$4)`,[row.player_id,bonus,bonus*4,row.id]);
+   await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key)
+    VALUES($1,$2,$3,'deposit_approved',$4,$5)`,[row.player_id,row.amount_vc,balanceAfter-bonus,req.session.adminId,`deposit:${row.id}:principal`]);
+   if(bonus>0)await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key)
+    VALUES($1,$2,$3,'deposit_bonus',$4,$5)`,[row.player_id,bonus,balanceAfter,req.session.adminId,`deposit:${row.id}:bonus`]);
+  }
+  const status=decision==='approve'?'approved':'rejected';
+  await client.query('UPDATE deposit_requests SET status=$1,admin_id=$2,admin_note=$3,reviewed_at=NOW() WHERE id=$4',[status,req.session.adminId,note||null,row.id]);
+  await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,amount_vc,details)
+   VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)`,[req.session.adminId,req.session.adminUsername||'Administrator',decision==='approve'?'deposit_approved':'deposit_rejected',row.id,row.player_id,row.amount_vc,JSON.stringify({note:note||null,bonusVC:bonus,creditedVC:credited,utr:row.utr})]);
+  await client.query('COMMIT');
+  res.json({ok:true,status,bonusVC:bonus,creditedVC:credited,balanceVC:balanceAfter,message:decision==='approve'?`Deposit approved. ${credited} VC credited (${bonus} VC bonus).`:'Deposit rejected.'});
+ }catch(err){try{await client.query('ROLLBACK')}catch{}console.error('Deposit review failed:',err.message);res.status(500).json({error:'Could not review deposit. No change was confirmed.'});}
+ finally{client.release();}
+});
+
 module.exports=router;
