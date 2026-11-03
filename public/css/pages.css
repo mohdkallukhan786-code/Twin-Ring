@@ -5,3 +5,15 @@
 .transaction-main{min-width:0;display:grid;gap:5px}.transaction-main strong{font-size:13px;text-transform:capitalize}.transaction-main small,.transaction-values small{font-size:11px;color:var(--muted);line-height:1.4}
 .transaction-values{text-align:right;display:grid;gap:5px;flex-shrink:0}.transaction-values>strong{font-size:13px;white-space:nowrap}.transaction-credit{color:#55d69a}.transaction-debit{color:#ff8585}
 @media(max-width:390px){.transaction-row{gap:7px}.transaction-main strong,.transaction-values>strong{font-size:12px}.transaction-main small,.transaction-values small{font-size:10px}}
+
+/* Phase 4: internal virtual-coin withdrawal page */
+.withdraw-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.withdraw-metric{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px;min-width:0}
+.withdraw-metric span{display:block;font-size:11px;line-height:1.35;color:var(--muted,#a8a8a8)}
+.withdraw-metric strong{display:block;font-size:20px;margin:7px 0 3px;overflow-wrap:anywhere}
+.withdraw-metric small{display:block;font-size:10px;line-height:1.4;color:var(--muted,#a8a8a8)}
+.withdraw-explanation{margin:12px 0;padding:12px;border:1px solid rgba(212,175,91,.28);border-radius:12px;background:rgba(212,175,91,.06)}
+.withdraw-explanation h3{margin:0 0 6px;font-size:14px}
+.withdraw-explanation p{margin:0;font-size:12px;line-height:1.55;color:var(--muted,#c0c0c0)}
+.withdrawal-panel h3{margin-top:16px}
+@media(max-width:360px){.withdraw-summary-grid{grid-template-columns:1fr}}
