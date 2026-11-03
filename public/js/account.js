@@ -70,7 +70,61 @@
       });
     } catch { box.textContent="Could not load deposit history. Please refresh."; }
   }
-  async function loadWalletSections(){await Promise.all([loadDepositInfo(),loadDepositHistory()]);}
+  async function loadWalletSections(){await Promise.all([loadDepositInfo(),loadDepositHistory(),loadWithdrawalSummary(),loadWithdrawalHistory()]);}
+  const withdrawalForm=document.getElementById("withdrawalForm");
+  async function loadWithdrawalSummary(){
+    try{
+      const response=await fetch("/api/wallet/withdrawal-summary",{credentials:"same-origin",headers:{Accept:"application/json"}});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"Could not load eligibility.");
+      const x=data.summary||{};
+      const fmt=n=>`${Number(n||0).toLocaleString("en-IN")} VC`;
+      document.getElementById("withdrawEligible").textContent=fmt(x.eligibleVC);
+      document.getElementById("withdrawLocked").textContent=fmt(x.lockedBonusVC);
+      document.getElementById("withdrawWagerRemaining").textContent=fmt(x.wageringRemainingVC);
+      document.getElementById("withdrawPlaying").textContent=fmt(x.playingBalanceVC);
+      const input=document.getElementById("withdrawalAmount");
+      input.max=Math.min(50000,Number(x.eligibleVC||0));
+      input.placeholder=`Minimum 110 · Available ${Number(x.eligibleVC||0).toLocaleString("en-IN")} VC`;
+    }catch(err){
+      document.getElementById("withdrawalMessage").textContent=err.message||"Could not load eligibility.";
+    }
+  }
+  async function loadWithdrawalHistory(){
+    const box=document.getElementById("withdrawalHistory");
+    try{
+      const response=await fetch("/api/wallet/withdrawals",{credentials:"same-origin",headers:{Accept:"application/json"}});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"Could not load withdrawal history.");
+      if(!data.requests?.length){box.textContent="No withdrawal requests yet.";return;}
+      box.replaceChildren();
+      data.requests.forEach(item=>{
+        const row=document.createElement("div");row.className="request-row";
+        const details=document.createElement("strong");details.textContent=`Request #${item.id} · ${Number(item.amountVC).toLocaleString("en-IN")} VC`;
+        const status=document.createElement("span");status.className=`request-status ${item.status}`;status.textContent=item.status.toUpperCase();
+        const date=document.createElement("small");date.textContent=`Requested ${new Date(item.createdAt).toLocaleString()}`;
+        row.append(details,status,date);
+        if(item.reviewedAt){const reviewed=document.createElement("small");reviewed.textContent=`Reviewed ${new Date(item.reviewedAt).toLocaleString()}`;row.append(reviewed);}
+        if(item.adminNote){const note=document.createElement("small");note.textContent=`Admin remark: ${item.adminNote}`;row.append(note);}
+        box.append(row);
+      });
+    }catch(err){box.textContent=err.message||"Could not load withdrawal history.";}
+  }
+  withdrawalForm?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=document.getElementById("withdrawalButton"),messageBox=document.getElementById("withdrawalMessage");
+    button.disabled=true;messageBox.className="form-message";messageBox.textContent="Submitting virtual-coin request…";
+    try{
+      const response=await fetch("/api/wallet/withdrawals",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({amountVC:Number(document.getElementById("withdrawalAmount").value)})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"Could not submit request.");
+      messageBox.className="form-message success";
+      messageBox.textContent=`Virtual-coin request #${data.request.id} submitted. ${Number(data.request.amountVC).toLocaleString("en-IN")} VC deducted from your wallet and is pending admin review.`;
+      withdrawalForm.reset();await Promise.all([loadWithdrawalSummary(),loadWithdrawalHistory()]);
+      document.getElementById("signedBalance").textContent=Number(data.balanceVC).toLocaleString("en-IN");
+    }catch(err){messageBox.className="form-message error";messageBox.textContent=err.message||"Network error. Please try again.";}
+    finally{button.disabled=false;}
+  });
   depositForm.addEventListener("submit",async event=>{
     event.preventDefault();
     const button=document.getElementById("depositButton");button.disabled=true;depositMessage.className="form-message";depositMessage.textContent="Submitting deposit request…";
