@@ -53,15 +53,39 @@ router.use(requireAdmin);
 router.get("/overview",async(_req,res)=>{
  try{
   const db=getPool();
-  const [players,balance,pending,approved,latest,dbCheck]=await Promise.all([
+  const [players,balance,genericPending,genericApproved,depositPending,depositApproved,withdrawalTable,dbCheck]=await Promise.all([
    db.query("SELECT COUNT(*)::int AS count FROM players"),
    db.query("SELECT COALESCE(SUM(balance_vc),0)::text AS total FROM players"),
    db.query("SELECT COUNT(*)::int AS count FROM coin_requests WHERE status='pending'"),
    db.query("SELECT COUNT(*)::int AS count FROM coin_requests WHERE status='approved'"),
-   db.query("SELECT cr.id,cr.amount_vc,cr.created_at,p.phone_number FROM coin_requests cr JOIN players p ON p.id=cr.player_id WHERE cr.status='pending' ORDER BY cr.created_at ASC LIMIT 6"),
+   db.query("SELECT COUNT(*)::int AS count FROM deposit_requests WHERE status='pending'"),
+   db.query("SELECT COUNT(*)::int AS count FROM deposit_requests WHERE status='approved'"),
+   db.query("SELECT to_regclass('public.withdrawal_requests') AS table_name"),
    db.query("SELECT 1")
   ]);
-  res.json({totalPlayers:players.rows[0].count,totalBalanceVC:Number(balance.rows[0].total),pendingRequests:pending.rows[0].count,approvedRequests:approved.rows[0].count,database:dbCheck.rowCount?'connected':'unavailable',latestPending:latest.rows.map(r=>({id:String(r.id),amountVC:Number(r.amount_vc),createdAt:r.created_at,phoneNumber:r.phone_number}))});
+  let withdrawalPending=0,withdrawalApproved=0,withdrawalLatest=[];
+  // Phase 4/5 create this table. Detect it safely so the overview continues
+  // working before those phases are deployed.
+  if(withdrawalTable.rows[0].table_name){
+   const [counts,latest]=await Promise.all([
+    db.query("SELECT COUNT(*) FILTER (WHERE status='pending')::int AS pending, COUNT(*) FILTER (WHERE status='approved')::int AS approved FROM withdrawal_requests"),
+    db.query("SELECT w.id,w.amount_vc,w.created_at,p.phone_number FROM withdrawal_requests w JOIN players p ON p.id=w.player_id WHERE w.status='pending' ORDER BY w.created_at ASC LIMIT 6")
+   ]);
+   withdrawalPending=counts.rows[0].pending;withdrawalApproved=counts.rows[0].approved;
+   withdrawalLatest=latest.rows.map(r=>({id:String(r.id),type:'withdrawal',amountVC:Number(r.amount_vc),createdAt:r.created_at,phoneNumber:r.phone_number}));
+  }
+  const [depositLatest,genericLatest]=await Promise.all([
+   db.query("SELECT d.id,d.amount_vc,d.created_at,p.phone_number FROM deposit_requests d JOIN players p ON p.id=d.player_id WHERE d.status='pending' ORDER BY d.created_at ASC LIMIT 6"),
+   db.query("SELECT cr.id,cr.amount_vc,cr.created_at,p.phone_number FROM coin_requests cr JOIN players p ON p.id=cr.player_id WHERE cr.status='pending' ORDER BY cr.created_at ASC LIMIT 6")
+  ]);
+  const latestPending=[
+   ...depositLatest.rows.map(r=>({id:String(r.id),type:'deposit',amountVC:Number(r.amount_vc),createdAt:r.created_at,phoneNumber:r.phone_number})),
+   ...withdrawalLatest,
+   ...genericLatest.rows.map(r=>({id:String(r.id),type:'legacy',amountVC:Number(r.amount_vc),createdAt:r.created_at,phoneNumber:r.phone_number}))
+  ].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)).slice(0,10);
+  const pendingRequests=genericPending.rows[0].count+depositPending.rows[0].count+withdrawalPending;
+  const approvedRequests=genericApproved.rows[0].count+depositApproved.rows[0].count+withdrawalApproved;
+  res.json({totalPlayers:players.rows[0].count,totalBalanceVC:Number(balance.rows[0].total),pendingRequests,approvedRequests,pendingDeposits:depositPending.rows[0].count,pendingWithdrawals:withdrawalPending,database:dbCheck.rowCount?'connected':'unavailable',latestPending});
  }catch(err){console.error("Admin overview failed:",err.message);res.status(500).json({error:"Could not load dashboard overview."});}
 });
 router.get("/players",async(req,res)=>{
