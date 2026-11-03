@@ -57,6 +57,31 @@
 </form>
 <h3>My recent deposit requests</h3><div id="depositHistory" class="request-history">Sign in to view requests.</div>
 </section>
+
+<section class="wallet-request withdrawal-panel" id="withdrawalPanel">
+<h2>Withdrawal · Virtual coins</h2>
+<p class="field-hint">Request an internal transfer of eligible virtual coins within your WinGo wallet. No cash payout, bank transfer or payment transaction is provided.</p>
+<div class="withdraw-summary-grid">
+ <div class="withdraw-metric"><span>Available for withdrawal</span><strong id="withdrawEligible">0 VC</strong><small>Eligible winnings and completed source balances</small></div>
+ <div class="withdraw-metric"><span>Locked bonus amount</span><strong id="withdrawLocked">0 VC</strong><small>Bonus and reward sources still completing wagering</small></div>
+ <div class="withdraw-metric"><span>Wagering remaining</span><strong id="withdrawWagerRemaining">0 VC</strong><small>Across sources with an outstanding requirement</small></div>
+ <div class="withdraw-metric"><span>Playing balance</span><strong id="withdrawPlaying">0 VC</strong><small>Deposit principal not yet eligible</small></div>
+</div>
+<div class="withdraw-explanation">
+ <h3>Withdrawal eligibility</h3>
+ <p>Deposit principal requires 1× wagering; admin-added coins require 2×; promotional, bonus and referral/reward coins require 4×. Only winning bet payouts count toward wagering. Game winnings are immediately eligible.</p>
+</div>
+<h3>New virtual-coin request</h3>
+<form id="withdrawalForm">
+ <label for="withdrawalAmount">Request amount (VC)</label>
+ <input id="withdrawalAmount" name="amountVC" type="number" min="110" max="50000" step="1" inputmode="numeric" placeholder="Minimum 110 · Maximum 50,000" required>
+ <p class="field-hint">You can request up to your currently eligible balance. Minimum 110 VC; maximum 50,000 VC.</p>
+ <button class="primary-button" id="withdrawalButton" type="submit">Submit virtual-coin request</button>
+ <p id="withdrawalMessage" class="form-message" role="status" aria-live="polite"></p>
+</form>
+<h3>Withdrawal history &amp; status</h3>
+<div id="withdrawalHistory" class="request-history">Sign in to view requests.</div>
+</section>
 <button class="primary-button" id="logoutButton" type="button">Log out</button>
 <p class="form-message" id="signedMessage" role="status" aria-live="polite"></p>
 </section>
