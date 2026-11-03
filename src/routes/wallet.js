@@ -25,6 +25,26 @@ async function ensureDepositSchema() {
         );
         CREATE INDEX IF NOT EXISTS deposit_requests_player_created_idx ON deposit_requests(player_id,created_at DESC);
         CREATE INDEX IF NOT EXISTS deposit_requests_status_created_idx ON deposit_requests(status,created_at DESC);
+        CREATE TABLE IF NOT EXISTS withdrawal_requests (
+          id BIGSERIAL PRIMARY KEY,
+          player_id BIGINT NOT NULL REFERENCES players(id),
+          amount_vc BIGINT NOT NULL CHECK(amount_vc BETWEEN 110 AND 50000),
+          status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+          admin_note VARCHAR(250),
+          reviewed_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS withdrawal_requests_player_created_idx ON withdrawal_requests(player_id,created_at DESC);
+        CREATE INDEX IF NOT EXISTS withdrawal_requests_status_created_idx ON withdrawal_requests(status,created_at DESC);
+        CREATE TABLE IF NOT EXISTS withdrawal_source_allocations (
+          id BIGSERIAL PRIMARY KEY,
+          withdrawal_id BIGINT NOT NULL REFERENCES withdrawal_requests(id) ON DELETE CASCADE,
+          source_id BIGINT NOT NULL REFERENCES wallet_sources(id),
+          amount_vc BIGINT NOT NULL CHECK(amount_vc > 0),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE(withdrawal_id,source_id)
+        );
+
         INSERT INTO app_settings(setting_key,setting_value) VALUES
           ('deposit_instructions', to_jsonb('Please follow the deposit instructions provided by the administrator. Enter the UTR/reference number after completing your payment. Deposits are manually verified; coins are credited only after approval.'::text))
           ON CONFLICT(setting_key) DO NOTHING;
@@ -79,6 +99,76 @@ router.post("/deposits", async (req,res)=>{
     const row=result.rows[0];
     res.status(201).json({ok:true,request:{id:String(row.id),amountVC:Number(row.amount_vc),utr:row.utr,status:row.status,createdAt:row.created_at}});
   } catch(err) { console.error("Deposit submission failed:",err.message); res.status(500).json({error:"Could not submit your deposit request. Please try again."}); }
+});
+
+
+// Withdrawal is an internal virtual-coin request only. No cash, bank details,
+// payment processing, or external transfer is involved.
+router.get("/withdrawal-summary", async (req,res)=>{
+  try {
+    const db=getPool();
+    const r=await db.query(`SELECT source_type,
+      COALESCE(SUM(remaining_vc),0)::bigint AS balance_vc,
+      COALESCE(SUM(CASE WHEN wagering_completed_vc >= wagering_required_vc THEN remaining_vc ELSE 0 END),0)::bigint AS eligible_vc,
+      COALESCE(SUM(CASE WHEN wagering_completed_vc < wagering_required_vc THEN remaining_vc ELSE 0 END),0)::bigint AS pending_vc,
+      COALESCE(SUM(GREATEST(wagering_required_vc-wagering_completed_vc,0)),0)::bigint AS wagering_remaining_vc
+      FROM wallet_sources WHERE player_id=$1 GROUP BY source_type`,[req.session.playerId]);
+    const summary={balanceVC:0,eligibleVC:0,pendingVC:0,wageringRemainingVC:0,bySource:{}};
+    for(const row of r.rows){
+      const item={balanceVC:Number(row.balance_vc),eligibleVC:Number(row.eligible_vc),pendingVC:Number(row.pending_vc),wageringRemainingVC:Number(row.wagering_remaining_vc)};
+      summary.bySource[row.source_type]=item;
+      summary.balanceVC+=item.balanceVC;summary.eligibleVC+=item.eligibleVC;
+      summary.pendingVC+=item.pendingVC;summary.wageringRemainingVC+=item.wageringRemainingVC;
+    }
+    summary.withdrawableVC=summary.eligibleVC;
+    summary.playingBalanceVC=summary.bySource.deposit?.pendingVC||0;
+    summary.lockedBonusVC=(summary.bySource.admin?.pendingVC||0)+(summary.bySource.bonus?.pendingVC||0)+(summary.bySource.reward?.pendingVC||0)+(summary.bySource.referral?.pendingVC||0);
+    res.json({summary});
+  } catch(err){console.error("Withdrawal summary failed:",err.message);res.status(500).json({error:"Could not calculate withdrawal eligibility."});}
+});
+
+router.get("/withdrawals", async (req,res)=>{
+  try{
+    const r=await getPool().query(`SELECT id,amount_vc,status,admin_note,created_at,reviewed_at
+      FROM withdrawal_requests WHERE player_id=$1 ORDER BY created_at DESC LIMIT 50`,[req.session.playerId]);
+    res.json({requests:r.rows.map(x=>({id:String(x.id),amountVC:Number(x.amount_vc),status:x.status,adminNote:x.admin_note,createdAt:x.created_at,reviewedAt:x.reviewed_at}))});
+  }catch(err){console.error("Withdrawal history failed:",err.message);res.status(500).json({error:"Could not load withdrawal history."});}
+});
+
+router.post("/withdrawals", async (req,res)=>{
+  const amount=Number(req.body?.amountVC);
+  if(!Number.isSafeInteger(amount)||amount<110||amount>50000)
+    return res.status(400).json({error:"Withdrawal amount must be between 110 and 50,000 VC."});
+  const db=getPool();const client=await db.connect();
+  try{
+    await client.query("BEGIN");
+    const player=await client.query("SELECT balance_vc FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
+    if(!player.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Player account was not found."});}
+    const eligible=await client.query(`SELECT id,remaining_vc FROM wallet_sources
+      WHERE player_id=$1 AND remaining_vc>0 AND wagering_completed_vc>=wagering_required_vc
+      ORDER BY created_at,id FOR UPDATE`,[req.session.playerId]);
+    const available=eligible.rows.reduce((n,x)=>n+Number(x.remaining_vc),0);
+    if(amount>available){await client.query("ROLLBACK");return res.status(400).json({error:`Only ${available.toLocaleString("en-IN")} VC is currently eligible.`});}
+    const balance=Number(player.rows[0].balance_vc);
+    if(amount>balance){await client.query("ROLLBACK");return res.status(400).json({error:"Insufficient wallet balance."});}
+    const created=await client.query(`INSERT INTO withdrawal_requests(player_id,amount_vc)
+      VALUES($1,$2) RETURNING id,amount_vc,status,created_at`,[req.session.playerId,amount]);
+    const request=created.rows[0];let left=amount;
+    for(const lot of eligible.rows){
+      if(!left)break;
+      const take=Math.min(left,Number(lot.remaining_vc));
+      if(!take)continue;
+      await client.query("UPDATE wallet_sources SET remaining_vc=remaining_vc-$1 WHERE id=$2",[take,lot.id]);
+      await client.query("INSERT INTO withdrawal_source_allocations(withdrawal_id,source_id,amount_vc) VALUES($1,$2,$3)",[request.id,lot.id,take]);
+      left-=take;
+    }
+    await client.query("UPDATE players SET balance_vc=balance_vc-$1,updated_at=NOW() WHERE id=$2",[amount,req.session.playerId]);
+    await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,idempotency_key)
+      VALUES($1,$2,$3,'virtual_withdrawal_request',$4)`,[req.session.playerId,-amount,balance-amount,`withdrawal-request:${request.id}`]);
+    await client.query("COMMIT");
+    res.status(201).json({ok:true,request:{id:String(request.id),amountVC:Number(request.amount_vc),status:request.status,createdAt:request.created_at},balanceVC:balance-amount});
+  }catch(err){await client.query("ROLLBACK").catch(()=>{});console.error("Withdrawal request failed:",err.message);res.status(500).json({error:"Could not submit withdrawal request. Please try again."});}
+  finally{client.release();}
 });
 
 module.exports=router;
