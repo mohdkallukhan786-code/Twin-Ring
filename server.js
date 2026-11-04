@@ -59,6 +59,10 @@ app.use("/api/wallet", walletRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/communications", communicationsRoutes);
 app.use("/api/game", gameRoutes);
+// Explicit wallet routes avoid the /wallet directory shadowing wallet.html.
+app.get("/wallet",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet.html")));
+app.get("/wallet/deposit",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet","deposit.html")));
+app.get("/wallet/withdrawal",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet","withdrawal.html")));
 app.use(express.static(path.join(__dirname,"public"),{extensions:["html"]}));
 app.use(notFound);
 app.use(errorHandler);
