@@ -40,7 +40,7 @@
     document.getElementById("subtitle").textContent = "Your player account is ready.";
     document.getElementById("signedPhone").textContent = player.phoneNumber;
     document.getElementById("signedBalance").textContent = Number(player.balanceVC).toLocaleString("en-IN");
-    loadWalletSections();
+    // Wallet home links to dedicated deposit and withdrawal pages.
   }
 
   const depositForm = document.getElementById("depositForm");
@@ -125,7 +125,7 @@
     }catch(err){messageBox.className="form-message error";messageBox.textContent=err.message||"Network error. Please try again.";}
     finally{button.disabled=false;}
   });
-  depositForm.addEventListener("submit",async event=>{
+  depositForm?.addEventListener("submit",async event=>{
     event.preventDefault();
     const button=document.getElementById("depositButton");button.disabled=true;depositMessage.className="form-message";depositMessage.textContent="Submitting deposit request…";
     try {
