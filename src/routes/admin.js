@@ -167,7 +167,7 @@ router.post('/withdrawals/:id/review', async (req,res)=>{
  await ensureAdminDepositSchema();
  const id=req.params.id,decision=req.body?.decision;
  const note=typeof req.body?.note==='string'?req.body.note.trim().slice(0,250):'';
- if(!/^\\d+$/.test(id)||!['approve','reject'].includes(decision))return res.status(400).json({error:'Invalid withdrawal request or decision.'});
+ if(!/^\d+$/.test(id)||!['approve','reject'].includes(decision))return res.status(400).json({error:'Invalid withdrawal request or decision.'});
  if(decision==='reject'&&!note)return res.status(400).json({error:'A rejection reason is required.'});
  const client=await getPool().connect();
  try{
