@@ -141,6 +141,15 @@ router.put('/deposit-instructions', async (req,res)=>{
   res.json({ok:true,instructions:value});
  }catch(err){console.error('Admin deposit instructions update failed:',err.message);res.status(500).json({error:'Could not save deposit instructions.'});}
 });
+
+// Withdrawal request listing for Finance. Requests are shown independently from deposits and legacy requests.
+router.get('/withdrawals', async (req,res)=>{
+ const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
+ const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,40):'';
+ try{const r=await getPool().query(`SELECT w.id,w.player_id,p.phone_number,w.amount_vc,w.status,w.admin_note,w.created_at,w.reviewed_at FROM withdrawal_requests w JOIN players p ON p.id=w.player_id WHERE ($1='all' OR w.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR w.id::text=$2) ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({withdrawals:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}
+ catch(err){console.error('Admin withdrawals load failed:',err.message);res.status(500).json({error:'Could not load withdrawal requests.'});}
+});
+
 router.get('/deposits', async (req,res)=>{
  const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
  const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,80):'';
