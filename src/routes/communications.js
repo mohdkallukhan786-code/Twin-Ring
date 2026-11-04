@@ -41,6 +41,24 @@ router.get("/announcements",requirePlayer,async(req,res)=>{
     res.set("Cache-Control","no-store").json({announcements:result.rows.map(a=>({...a,id:String(a.id),isRead:a.is_read,createdAt:a.created_at}))});
   } catch(err){console.error("Load announcements failed:",err.message);res.status(500).json({error:"Could not load notifications."});}
 });
+// Status updates for the player's own deposit and withdrawal requests.
+// Only reviewed requests are surfaced; pending requests remain visible in wallet history.
+router.get("/wallet-activity",requirePlayer,async(req,res)=>{
+  try{
+    const result=await getPool().query(`
+      SELECT 'deposit'::text AS request_type,id,amount_vc,status,admin_note,created_at,reviewed_at
+      FROM deposit_requests WHERE player_id=$1 AND status IN ('approved','rejected')
+      UNION ALL
+      SELECT 'withdrawal'::text AS request_type,id,amount_vc,status,admin_note,created_at,reviewed_at
+      FROM withdrawal_requests WHERE player_id=$1 AND status IN ('approved','rejected')
+      ORDER BY reviewed_at DESC NULLS LAST,created_at DESC LIMIT 50`,[req.session.playerId]);
+    res.set("Cache-Control","no-store").json({updates:result.rows.map(row=>({
+      id:String(row.id),type:row.request_type,amountVC:Number(row.amount_vc),status:row.status,
+      adminNote:row.admin_note,createdAt:row.created_at,reviewedAt:row.reviewed_at
+    }))});
+  }catch(err){console.error("Wallet status notifications failed:",err.message);res.status(500).json({error:"Could not load wallet updates."});}
+});
+
 router.post("/announcements/:id/read",requirePlayer,async(req,res)=>{
   const id=req.params.id;if(!/^\d+$/.test(id))return res.status(400).json({error:"Invalid announcement."});
   try {

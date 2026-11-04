@@ -61,6 +61,21 @@ router.use(async (req,res,next)=>{
   catch(err) { console.error("Wallet schema error:",err.message); res.status(503).json({error:"Wallet service is not ready. Please try again later."}); }
 });
 
+// Player ledger: one row per recorded virtual-coin balance change.
+router.get("/transactions", async (req,res)=>{
+  const rawLimit=Number(req.query.limit||50);
+  const limit=Number.isInteger(rawLimit)?Math.max(1,Math.min(rawLimit,100)):50;
+  try{
+    const result=await getPool().query(`SELECT id,request_id,amount_vc,balance_after_vc,transaction_type,created_at
+      FROM coin_transactions WHERE player_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2`,[req.session.playerId,limit]);
+    res.set("Cache-Control","no-store").json({transactions:result.rows.map(row=>({
+      id:String(row.id),requestId:row.request_id===null?null:String(row.request_id),
+      amountVC:Number(row.amount_vc),balanceAfterVC:Number(row.balance_after_vc),
+      type:row.transaction_type,createdAt:row.created_at
+    }))});
+  }catch(err){console.error("Player transaction history failed:",err.message);res.status(500).json({error:"Could not load transaction history."});}
+});
+
 router.get("/deposit-info", async (_req,res)=>{
   try {
     const result=await getPool().query("SELECT setting_value FROM app_settings WHERE setting_key='deposit_instructions'");
