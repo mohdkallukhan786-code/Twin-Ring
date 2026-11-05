@@ -103,6 +103,36 @@ async function ensurePhase3Schema() {
   await phase3SchemaPromise;
 }
 
+
+let referralSchemaPromise;
+async function ensureReferralSchema() {
+  const db = getPool();
+  if (!db) throw new Error("DATABASE_URL is not configured");
+  if (!referralSchemaPromise) {
+    referralSchemaPromise = (async () => {
+      await ensurePhase3Schema();
+      await db.query(`
+        ALTER TABLE players ADD COLUMN IF NOT EXISTS referral_code VARCHAR(12);
+        ALTER TABLE players ADD COLUMN IF NOT EXISTS referred_by_player_id BIGINT REFERENCES players(id);
+        CREATE UNIQUE INDEX IF NOT EXISTS players_referral_code_uq ON players(referral_code) WHERE referral_code IS NOT NULL;
+        CREATE TABLE IF NOT EXISTS player_referrals (
+          id BIGSERIAL PRIMARY KEY,
+          referrer_player_id BIGINT NOT NULL REFERENCES players(id),
+          referred_player_id BIGINT NOT NULL UNIQUE REFERENCES players(id),
+          referral_code VARCHAR(12) NOT NULL,
+          status VARCHAR(20) NOT NULL DEFAULT 'registered' CHECK (status IN ('registered','qualified','rewarded','rejected')),
+          qualified_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          CHECK (referrer_player_id <> referred_player_id)
+        );
+        CREATE INDEX IF NOT EXISTS player_referrals_referrer_created_idx ON player_referrals(referrer_player_id, created_at DESC);
+        UPDATE players p SET referral_code = 'WG' || upper(substr(md5(random()::text || p.id::text), 1, 8)) WHERE referral_code IS NULL;
+      `);
+    })().catch(err => { referralSchemaPromise = null; throw err; });
+  }
+  await referralSchemaPromise;
+}
+
 async function getDatabaseStatus() {
   const db = getPool();
   if (!db) return { configured: false, connected: false };
@@ -114,4 +144,4 @@ async function getDatabaseStatus() {
   }
 }
 
-module.exports = { getPool, getDatabaseStatus, ensureAuthSchema, ensurePhase3Schema };
+module.exports = { getPool, getDatabaseStatus, ensureAuthSchema, ensurePhase3Schema, ensureReferralSchema };
