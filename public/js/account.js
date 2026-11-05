@@ -6,6 +6,10 @@
   const confirmInput = document.getElementById("confirmPassword");
   const passwordInput = document.getElementById("password");
   const phoneInput = document.getElementById("phoneNumber");
+  const referralWrap = document.getElementById("referralCodeWrap");
+  const referralInput = document.getElementById("referralCode");
+  const invitedCode = new URLSearchParams(window.location.search).get("ref");
+  if (invitedCode && /^[A-Z0-9]{4,12}$/i.test(invitedCode)) { referralInput.value = invitedCode.toUpperCase(); referralWrap.hidden = false; }
   const submitButton = document.getElementById("submitButton");
   const formMessage = document.getElementById("formMessage");
   const accountPanel = document.getElementById("accountPanel");
@@ -24,6 +28,7 @@
     loginTab.setAttribute("aria-selected", String(!registering));
     registerTab.setAttribute("aria-selected", String(registering));
     confirmWrap.hidden = !registering;
+    referralWrap.hidden = !registering;
     confirmInput.required = registering;
     passwordInput.autocomplete = registering ? "new-password" : "current-password";
     document.getElementById("heading").textContent = registering ? "Create your account" : "Welcome to WinGo";
@@ -160,7 +165,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ phoneNumber, password })
+        body: JSON.stringify({ phoneNumber, password, referralCode: mode === "register" ? referralInput.value.trim() : "" })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
