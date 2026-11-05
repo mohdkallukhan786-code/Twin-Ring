@@ -5,7 +5,7 @@ const path = require("path");
 const crypto = require("crypto");
 const session = require("express-session");
 const PgSession = require("connect-pg-simple")(session);
-const { getPool, ensureAuthSchema, ensurePhase3Schema } = require("./src/services/database");
+const { getPool, ensureAuthSchema, ensurePhase3Schema, ensureReferralSchema } = require("./src/services/database");
 const { apiLimiter } = require("./src/middleware/rate-limit");
 const healthRoutes = require("./src/routes/health");
 const authRoutes = require("./src/routes/auth");
@@ -13,6 +13,7 @@ const walletRoutes = require("./src/routes/wallet");
 const adminRoutes = require("./src/routes/admin");
 const communicationsRoutes = require("./src/routes/communications");
 const gameRoutes = require("./src/routes/game");
+const referralRoutes = require("./src/routes/referrals");
 const { startGameEngine } = require("./src/services/game-engine");
 const { notFound, errorHandler } = require("./src/middleware/errors");
 
@@ -59,8 +60,10 @@ app.use("/api/wallet", walletRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/communications", communicationsRoutes);
 app.use("/api/game", gameRoutes);
+app.use("/api/referrals", referralRoutes);
 // Explicit wallet routes avoid the /wallet directory shadowing wallet.html.
 app.get("/wallet",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet.html")));
+app.get("/referrals",(req,res)=>res.sendFile(path.join(__dirname,"public","referrals.html")));
 app.get("/wallet/deposit",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet","deposit.html")));
 app.get("/wallet/withdrawal",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet","withdrawal.html")));
 app.use(express.static(path.join(__dirname,"public"),{extensions:["html"]}));
@@ -75,7 +78,8 @@ app.listen(port,"0.0.0.0",async()=>{
       await ensureAuthSchema();
       console.log("Authentication database schema ready.");
       await ensurePhase3Schema();
-      console.log("Wallet and admin database schema ready.");
+      await ensureReferralSchema();
+      console.log("Wallet, admin and referral database schema ready.");
       startGameEngine();
     } catch (err) {
       console.error("Authentication schema initialization failed:", err.message);
