@@ -1,7 +1,7 @@
 const router = require("express").Router();
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
-const { getPool, ensurePhase3Schema } = require("../services/database");
+const { getPool, ensureReferralSchema } = require("../services/database");
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -38,7 +38,7 @@ function requireDatabase(_req, res, next) {
 
 router.use(requireDatabase, async (_req, res, next) => {
   try {
-    await ensurePhase3Schema();
+    await ensureReferralSchema();
     next();
   } catch (err) {
     console.error("Auth database is not ready:", err.message);
@@ -66,6 +66,7 @@ router.get("/me", async (req, res) => {
 router.post("/register", authLimiter, async (req, res) => {
   const phone = normalizePhone(req.body && req.body.phoneNumber);
   const password = req.body && req.body.password;
+  const referralCode = typeof (req.body && req.body.referralCode) === "string" ? req.body.referralCode.trim().toUpperCase() : "";
   if (!phone) return res.status(400).json({ error: "Enter a valid phone number, including country code if outside India." });
   if (typeof password !== "string" || password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
     return res.status(400).json({ error: "Password must be at least 8 characters and no more than 72 bytes." });
@@ -76,12 +77,25 @@ router.post("/register", authLimiter, async (req, res) => {
   try {
     await client.query("BEGIN");
     const passwordHash = await bcrypt.hash(password, 12);
+    let referrerId = null;
+    if (referralCode) {
+      const referrer = await client.query("SELECT id FROM players WHERE upper(referral_code)=$1", [referralCode]);
+      if (!referrer.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "That invitation code is not valid." });
+      }
+      referrerId = referrer.rows[0].id;
+    }
     const created = await client.query(
-      `INSERT INTO players(phone_number, password_hash, balance_vc)
-       VALUES ($1, $2, 0)
+      `INSERT INTO players(phone_number, password_hash, balance_vc, referred_by_player_id, referral_code)
+       VALUES ($1, $2, 0, $3, 'WG' || upper(substr(md5(random()::text || clock_timestamp()::text),1,8)))
        RETURNING id, phone_number, balance_vc, created_at`,
-      [phone, passwordHash]
+      [phone, passwordHash, referrerId]
     );
+    if (referrerId) {
+      const codeUsed = await client.query("SELECT referral_code FROM players WHERE id=$1", [referrerId]);
+      await client.query(`INSERT INTO player_referrals(referrer_player_id,referred_player_id,referral_code) VALUES($1,$2,$3)`, [referrerId, created.rows[0].id, codeUsed.rows[0].referral_code]);
+    }
     await client.query("COMMIT");
     const player = created.rows[0];
     req.session.regenerate(err => {
