@@ -2,14 +2,14 @@ const router = require("express").Router();
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const crypto = require("crypto");
-const { getPool, ensurePhase3Schema } = require("../services/database");
+const { getPool, ensurePhase3Schema, ensureReferralSchema } = require("../services/database");
 const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
 const adminLimiter=rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:"draft-7",legacyHeaders:false,message:{error:"Too many admin attempts. Wait 15 minutes and try again."}});
 function safeEqual(a,b){ if(typeof a!=="string"||typeof b!=="string") return false; const aa=Buffer.from(a),bb=Buffer.from(b); return aa.length===bb.length && crypto.timingSafeEqual(aa,bb); }
 let adminDepositSchemaPromise;
 async function ensureAdminDepositSchema(){
  if(!adminDepositSchemaPromise){adminDepositSchemaPromise=(async()=>{
-  const db=getPool(); await ensurePhase3Schema(); await ensureWalletAccountingSchema(db);
+  const db=getPool(); await ensurePhase3Schema(); await ensureWalletAccountingSchema(db); await ensureReferralSchema();
   await db.query(`CREATE TABLE IF NOT EXISTS deposit_requests (
    id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id),
    amount_vc BIGINT NOT NULL CHECK(amount_vc BETWEEN 100 AND 100000), utr VARCHAR(80) NOT NULL,
@@ -23,18 +23,6 @@ async function ensureAdminDepositSchema(){
   CREATE INDEX IF NOT EXISTS deposit_requests_status_created_idx ON deposit_requests(status,created_at DESC);
   CREATE INDEX IF NOT EXISTS deposit_requests_player_created_idx ON deposit_requests(player_id,created_at DESC);
   INSERT INTO app_settings(setting_key,setting_value) VALUES('deposit_instructions',to_jsonb('Please follow the deposit instructions provided by the administrator. Deposits are manually verified.'::text)) ON CONFLICT(setting_key) DO NOTHING;`);
-  await db.query(`CREATE TABLE IF NOT EXISTS withdrawal_requests (
-    id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id),
-    amount_vc BIGINT NOT NULL CHECK(amount_vc BETWEEN 110 AND 50000),
-    status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
-    admin_note VARCHAR(250), reviewed_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-   );
-   CREATE TABLE IF NOT EXISTS withdrawal_source_allocations (
-    id BIGSERIAL PRIMARY KEY, withdrawal_id BIGINT NOT NULL REFERENCES withdrawal_requests(id) ON DELETE CASCADE,
-    source_id BIGINT NOT NULL REFERENCES wallet_sources(id), amount_vc BIGINT NOT NULL CHECK(amount_vc>0),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(withdrawal_id,source_id)
-   );
-   CREATE INDEX IF NOT EXISTS withdrawal_requests_status_created_idx ON withdrawal_requests(status,created_at DESC);`);
  })().catch(err=>{adminDepositSchemaPromise=null;throw err;});}
  await adminDepositSchemaPromise;
 }
@@ -123,7 +111,7 @@ router.get("/system",async(_req,res)=>{
  const uptime=`${Math.floor(seconds/3600)}h ${Math.floor((seconds%3600)/60)}m`;
  res.json({database,uptime,environment:process.env.NODE_ENV||"development",realMoneyPayments:"disabled",gameEngine:"connected"});
 });
-router.get("/audit-log",async(req,res)=>{try{const action=typeof req.query.action==="string"?req.query.action:"all";const valid=["all","request_approved","request_rejected","withdrawal_approved","withdrawal_rejected"].includes(action)?action:"all";const r=await getPool().query("SELECT id,admin_username,action,request_id,player_id,amount_vc,details,created_at FROM admin_audit_log WHERE ($1='all' OR action=$1) ORDER BY created_at DESC LIMIT 100",[valid]);res.json({entries:r.rows.map(x=>({...x,id:String(x.id),requestId:x.request_id==null?null:String(x.request_id),playerId:x.player_id==null?null:String(x.player_id),amountVC:x.amount_vc==null?null:Number(x.amount_vc)}))});}catch(err){console.error("Admin audit log failed:",err.message);res.status(500).json({error:"Could not load the admin activity log."});}});
+router.get("/audit-log",async(req,res)=>{try{const action=typeof req.query.action==="string"?req.query.action:"all";const valid=["all","request_approved","request_rejected"].includes(action)?action:"all";const r=await getPool().query("SELECT id,admin_username,action,request_id,player_id,amount_vc,details,created_at FROM admin_audit_log WHERE ($1='all' OR action=$1) ORDER BY created_at DESC LIMIT 100",[valid]);res.json({entries:r.rows.map(x=>({...x,id:String(x.id),requestId:x.request_id==null?null:String(x.request_id),playerId:x.player_id==null?null:String(x.player_id),amountVC:x.amount_vc==null?null:Number(x.amount_vc)}))});}catch(err){console.error("Admin audit log failed:",err.message);res.status(500).json({error:"Could not load the admin activity log."});}});
 router.get("/requests",async(req,res)=>{try{const status=["pending","approved","rejected","all"].includes(req.query.status)?req.query.status:"pending";const search=typeof req.query.search==="string"?req.query.search.trim().slice(0,40):"";const r=await getPool().query(`SELECT cr.id,cr.player_id,p.phone_number,cr.amount_vc,cr.status,cr.player_note,cr.admin_note,cr.created_at,cr.reviewed_at FROM coin_requests cr JOIN players p ON p.id=cr.player_id WHERE ($1='all' OR cr.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR cr.id::text=$2) ORDER BY CASE WHEN cr.status='pending' THEN 0 ELSE 1 END,cr.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({requests:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}catch(err){console.error("Admin requests failed:",err.message);res.status(500).json({error:"Could not load requests."});}});
 router.post("/requests/:id/review",async(req,res)=>{
  const id=req.params.id,decision=req.body&&req.body.decision,note=typeof(req.body&&req.body.note)==="string"?req.body.note.trim().slice(0,250):null;
@@ -156,50 +144,25 @@ router.put('/deposit-instructions', async (req,res)=>{
 
 // Withdrawal request listing for Finance. Requests are shown independently from deposits and legacy requests.
 router.get('/withdrawals', async (req,res)=>{
- await ensureAdminDepositSchema();
  const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
  const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,40):'';
  try{const r=await getPool().query(`SELECT w.id,w.player_id,p.phone_number,w.amount_vc,w.status,w.admin_note,w.created_at,w.reviewed_at FROM withdrawal_requests w JOIN players p ON p.id=w.player_id WHERE ($1='all' OR w.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR w.id::text=$2) ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({withdrawals:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}
  catch(err){console.error('Admin withdrawals load failed:',err.message);res.status(500).json({error:'Could not load withdrawal requests.'});}
 });
 
-router.post('/withdrawals/:id/review', async (req,res)=>{
- await ensureAdminDepositSchema();
- const id=req.params.id,decision=req.body?.decision;
- const note=typeof req.body?.note==='string'?req.body.note.trim().slice(0,250):'';
- if(!/^\d+$/.test(id)||!['approve','reject'].includes(decision))return res.status(400).json({error:'Invalid withdrawal request or decision.'});
- if(decision==='reject'&&!note)return res.status(400).json({error:'A rejection reason is required.'});
- const client=await getPool().connect();
- try{
-  await client.query('BEGIN');
-  const found=await client.query('SELECT * FROM withdrawal_requests WHERE id=$1 FOR UPDATE',[id]);
-  if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Withdrawal request not found.'});}
-  const row=found.rows[0];
-  if(row.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'This withdrawal has already been reviewed.'});}
-  const player=await client.query('SELECT id,balance_vc FROM players WHERE id=$1 FOR UPDATE',[row.player_id]);
-  if(!player.rowCount)throw new Error('Player account missing');
-  let balanceAfter=Number(player.rows[0].balance_vc);
-  if(decision==='reject'){
-   const allocations=await client.query('SELECT source_id,amount_vc FROM withdrawal_source_allocations WHERE withdrawal_id=$1 ORDER BY id FOR UPDATE',[row.id]);
-   const allocated=allocations.rows.reduce((sum,a)=>sum+Number(a.amount_vc),0);
-   if(allocated!==Number(row.amount_vc))throw new Error('Withdrawal source allocations do not match the request; refund stopped for safety.');
-   for(const a of allocations.rows){
-    const restored=await client.query('UPDATE wallet_sources SET remaining_vc=remaining_vc+$1 WHERE id=$2 AND player_id=$3 RETURNING id',[a.amount_vc,a.source_id,row.player_id]);
-    if(!restored.rowCount)throw new Error('Original wallet source missing; refund stopped for safety.');
-   }
-   const updated=await client.query('UPDATE players SET balance_vc=balance_vc+$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc',[row.amount_vc,row.player_id]);
-   balanceAfter=Number(updated.rows[0].balance_vc);
-   await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key)
-    VALUES($1,$2,$3,'virtual_withdrawal_refund',$4,$5)`,[row.player_id,row.amount_vc,balanceAfter,req.session.adminId,`withdrawal-refund:${row.id}`]);
-  }
-  const status=decision==='approve'?'approved':'rejected';
-  await client.query('UPDATE withdrawal_requests SET status=$1,admin_note=$2,reviewed_at=NOW() WHERE id=$3',[status,note||null,row.id]);
-  await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,amount_vc,details)
-   VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)`,[req.session.adminId,req.session.adminUsername||'Administrator',`withdrawal_${status}`,row.id,row.player_id,row.amount_vc,JSON.stringify({note:note||null,refundedVC:decision==='reject'?Number(row.amount_vc):0})]);
-  await client.query('COMMIT');
-  res.json({ok:true,status,balanceVC:balanceAfter,message:decision==='approve'?'Withdrawal approved.':'Withdrawal rejected and the full amount was refunded to the original wallet sources.'});
- }catch(err){await client.query('ROLLBACK').catch(()=>{});console.error('Withdrawal review failed:',err.message);res.status(500).json({error:'Could not review withdrawal. No changes were committed.'});}
- finally{client.release();}
+router.get('/referral-settings', async (_req,res)=>{
+ try { const r=await getPool().query("SELECT setting_value FROM app_settings WHERE setting_key='referral_reward_settings'"); const v=r.rows[0]?.setting_value||{enabled:false,percentage:5,maxRewardVC:100}; res.json({settings:{enabled:!!v.enabled,percentage:Number(v.percentage||0),maxRewardVC:Number(v.maxRewardVC||0)}}); }
+ catch(err){console.error('Referral settings load failed:',err.message);res.status(500).json({error:'Could not load referral settings.'});}
+});
+router.put('/referral-settings', async (req,res)=>{
+ const enabled=req.body?.enabled===true, percentage=Number(req.body?.percentage), maxRewardVC=Number(req.body?.maxRewardVC);
+ if(!Number.isFinite(percentage)||percentage<0.01||percentage>100||!Number.isInteger(maxRewardVC)||maxRewardVC<1||maxRewardVC>1000000) return res.status(400).json({error:'Enter a percentage from 0.01 to 100 and a whole-number maximum reward from 1 to 1,000,000 VC.'});
+ try { const value={enabled,percentage,maxRewardVC}; await getPool().query("INSERT INTO app_settings(setting_key,setting_value) VALUES('referral_reward_settings',$1::jsonb) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(value)]); await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,'referral_settings_updated',$3::jsonb)",[req.session.adminId,req.session.adminUsername||'Administrator',JSON.stringify(value)]); res.json({ok:true,settings:value,message:'Referral reward settings saved.'}); }
+ catch(err){console.error('Referral settings save failed:',err.message);res.status(500).json({error:'Could not save referral settings.'});}
+});
+router.get('/referral-rewards', async (_req,res)=>{
+ try { const r=await getPool().query(`SELECT rr.id,rr.deposit_number,rr.deposit_amount_vc,rr.percentage,rr.reward_vc,rr.recipient_role,rr.created_at,pr.referral_code,p1.phone_number AS referrer_phone,p2.phone_number AS referred_phone FROM referral_rewards rr JOIN player_referrals pr ON pr.id=rr.referral_id JOIN players p1 ON p1.id=rr.referrer_player_id JOIN players p2 ON p2.id=rr.referred_player_id ORDER BY rr.created_at DESC LIMIT 200`); res.json({rewards:r.rows.map(x=>({...x,id:String(x.id),depositAmountVC:Number(x.deposit_amount_vc),percentage:Number(x.percentage),rewardVC:Number(x.reward_vc),depositNumber:Number(x.deposit_number)}))}); }
+ catch(err){console.error('Referral rewards report failed:',err.message);res.status(500).json({error:'Could not load referral rewards.'});}
 });
 
 router.get('/deposits', async (req,res)=>{
@@ -249,6 +212,50 @@ router.post('/deposits/:id/review', async (req,res)=>{
     VALUES($1,$2,$3,'deposit_approved',$4,$5)`,[row.player_id,row.amount_vc,balanceAfter-bonus,req.session.adminId,`deposit:${row.id}:principal`]);
    if(bonus>0)await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key)
     VALUES($1,$2,$3,'deposit_bonus',$4,$5)`,[row.player_id,bonus,balanceAfter,req.session.adminId,`deposit:${row.id}:bonus`]);
+   // Each of the first two approved deposits rewards BOTH people independently.
+   // The same percentage and per-person cap are applied separately to each recipient.
+   const referral=await client.query(`SELECT pr.id,pr.referrer_player_id,pr.referred_player_id
+    FROM player_referrals pr WHERE pr.referred_player_id=$1 FOR UPDATE`,[row.player_id]);
+   if(referral.rowCount){
+    const depositNumber=approvedCount+1;
+    const setting=await client.query("SELECT setting_value FROM app_settings WHERE setting_key='referral_reward_settings'");
+    const cfg=setting.rows[0]?.setting_value||{enabled:false,percentage:0,maxRewardVC:0};
+    if(cfg.enabled===true && depositNumber<=2){
+     const pct=Number(cfg.percentage), cap=Number(cfg.maxRewardVC);
+     if(Number.isFinite(pct)&&pct>0&&pct<=100&&Number.isInteger(cap)&&cap>0){
+      const calculated=Math.floor(Number(row.amount_vc)*pct/100), reward=Math.min(calculated,cap);
+      if(reward>0){
+       const recipients=[
+        {playerId:referral.rows[0].referrer_player_id,role:'referrer'},
+        {playerId:referral.rows[0].referred_player_id,role:'referee'}
+       ];
+       for(const recipient of recipients){
+        const inserted=await client.query(`INSERT INTO referral_rewards(
+          referral_id,referrer_player_id,referred_player_id,recipient_player_id,recipient_role,
+          deposit_request_id,deposit_number,deposit_amount_vc,percentage,reward_vc)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+         ON CONFLICT(deposit_request_id,recipient_role) DO NOTHING RETURNING id`,[
+          referral.rows[0].id,referral.rows[0].referrer_player_id,referral.rows[0].referred_player_id,
+          recipient.playerId,recipient.role,row.id,depositNumber,row.amount_vc,pct,reward
+        ]);
+        if(!inserted.rowCount)continue;
+        const creditedPlayer=await client.query('UPDATE players SET balance_vc=balance_vc+$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc',[reward,recipient.playerId]);
+        if(!creditedPlayer.rowCount)throw new Error(`Referral ${recipient.role} account missing`);
+        await client.query(`INSERT INTO wallet_sources(player_id,source_type,original_vc,remaining_vc,wagering_required_vc,reference_type,reference_id)
+          VALUES($1,'referral',$2,$2,$3,'referral_reward',$4)`,[recipient.playerId,reward,reward*4,inserted.rows[0].id]);
+        await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key)
+          VALUES($1,$2,$3,'referral_reward',$4,$5)`,[recipient.playerId,reward,creditedPlayer.rows[0].balance_vc,req.session.adminId,`referral-reward:${row.id}:${recipient.role}`]);
+        await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,amount_vc,details)
+          VALUES($1,$2,'referral_reward_credited',$3,$4,$5,$6::jsonb)`,[
+          req.session.adminId,req.session.adminUsername||'Administrator',row.id,recipient.playerId,reward,
+          JSON.stringify({recipientRole:recipient.role,referrerPlayerId:String(referral.rows[0].referrer_player_id),referredPlayerId:String(row.player_id),depositNumber,depositAmountVC:Number(row.amount_vc),percentage:pct,maxRewardVC:cap})
+        ]);
+       }
+       await client.query("UPDATE player_referrals SET status='rewarded',qualified_at=COALESCE(qualified_at,NOW()) WHERE id=$1",[referral.rows[0].id]);
+      }
+     }
+    }
+   }
   }
   const status=decision==='approve'?'approved':'rejected';
   await client.query('UPDATE deposit_requests SET status=$1,admin_id=$2,admin_note=$3,reviewed_at=NOW() WHERE id=$4',[status,req.session.adminId,note||null,row.id]);
