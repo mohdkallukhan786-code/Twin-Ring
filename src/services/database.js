@@ -126,6 +126,38 @@ async function ensureReferralSchema() {
           CHECK (referrer_player_id <> referred_player_id)
         );
         CREATE INDEX IF NOT EXISTS player_referrals_referrer_created_idx ON player_referrals(referrer_player_id, created_at DESC);
+        CREATE TABLE IF NOT EXISTS referral_rewards (
+          id BIGSERIAL PRIMARY KEY,
+          referral_id BIGINT NOT NULL REFERENCES player_referrals(id),
+          referrer_player_id BIGINT NOT NULL REFERENCES players(id),
+          referred_player_id BIGINT NOT NULL REFERENCES players(id),
+          recipient_player_id BIGINT REFERENCES players(id),
+          recipient_role VARCHAR(12),
+          deposit_request_id BIGINT NOT NULL,
+          deposit_number SMALLINT NOT NULL CHECK (deposit_number IN (1,2)),
+          deposit_amount_vc BIGINT NOT NULL CHECK (deposit_amount_vc > 0),
+          percentage NUMERIC(7,3) NOT NULL CHECK (percentage >= 0 AND percentage <= 100),
+          reward_vc BIGINT NOT NULL CHECK (reward_vc > 0),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        ALTER TABLE referral_rewards ADD COLUMN IF NOT EXISTS recipient_player_id BIGINT REFERENCES players(id);
+        ALTER TABLE referral_rewards ADD COLUMN IF NOT EXISTS recipient_role VARCHAR(12);
+        UPDATE referral_rewards SET recipient_player_id=referrer_player_id, recipient_role='referrer'
+          WHERE recipient_player_id IS NULL OR recipient_role IS NULL;
+        ALTER TABLE referral_rewards ALTER COLUMN recipient_player_id SET NOT NULL;
+        ALTER TABLE referral_rewards ALTER COLUMN recipient_role SET NOT NULL;
+        DO $$ DECLARE c RECORD; BEGIN
+          FOR c IN SELECT conname FROM pg_constraint
+            WHERE conrelid='referral_rewards'::regclass AND contype='u'
+              AND pg_get_constraintdef(oid)='UNIQUE (deposit_request_id)'
+          LOOP EXECUTE format('ALTER TABLE referral_rewards DROP CONSTRAINT %I',c.conname); END LOOP;
+        END $$;
+        CREATE UNIQUE INDEX IF NOT EXISTS referral_rewards_deposit_recipient_uq
+          ON referral_rewards(deposit_request_id, recipient_role);
+        CREATE INDEX IF NOT EXISTS referral_rewards_recipient_created_idx ON referral_rewards(recipient_player_id, created_at DESC);
+        INSERT INTO app_settings(setting_key,setting_value) VALUES
+          ('referral_reward_settings', '{"enabled":false,"percentage":5,"maxRewardVC":100}'::jsonb)
+          ON CONFLICT(setting_key) DO NOTHING;
         UPDATE players p SET referral_code = 'WG' || upper(substr(md5(random()::text || p.id::text), 1, 8)) WHERE referral_code IS NULL;
       `);
     })().catch(err => { referralSchemaPromise = null; throw err; });
