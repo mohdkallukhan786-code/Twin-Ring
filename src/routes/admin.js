@@ -10,6 +10,13 @@ let adminDepositSchemaPromise;
 async function ensureAdminDepositSchema(){
  if(!adminDepositSchemaPromise){adminDepositSchemaPromise=(async()=>{
   const db=getPool(); await ensurePhase3Schema(); await ensureWalletAccountingSchema(db); await ensureReferralSchema();
+  await db.query(`
+   ALTER TABLE administrators ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE;
+   ALTER TABLE administrators ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+   ALTER TABLE administrators ADD COLUMN IF NOT EXISTS permissions JSONB NOT NULL DEFAULT '[]'::jsonb;
+   UPDATE administrators SET is_owner=TRUE WHERE id=(SELECT id FROM administrators ORDER BY id ASC LIMIT 1)
+     AND NOT EXISTS (SELECT 1 FROM administrators WHERE is_owner=TRUE);
+  `);
   await db.query(`CREATE TABLE IF NOT EXISTS deposit_requests (
    id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id),
    amount_vc BIGINT NOT NULL CHECK(amount_vc BETWEEN 100 AND 100000), utr VARCHAR(80) NOT NULL,
@@ -27,7 +34,41 @@ async function ensureAdminDepositSchema(){
  await adminDepositSchemaPromise;
 }
 function requireDb(req,res,next){ if(!process.env.DATABASE_URL||!getPool()) return res.status(503).json({error:"Database is unavailable."}); ensureAdminDepositSchema().then(next).catch(err=>{console.error("Admin schema error:",err.message);res.status(503).json({error:"Admin service is not ready."});}); }
-function requireAdmin(req,res,next){if(!req.session.adminId)return res.status(401).json({error:"Admin login required."});next();}
+async function requireAdmin(req,res,next){
+ if(!req.session.adminId)return res.status(401).json({error:"Admin login required."});
+ try{
+  const r=await getPool().query("SELECT id,username,is_owner,is_active,permissions FROM administrators WHERE id=$1",[req.session.adminId]);
+  const admin=r.rows[0];
+  if(!admin||!admin.is_active){return req.session.destroy(()=>res.status(401).json({error:"This administrator account is inactive. Contact the owner."}));}
+  req.adminRecord=admin;
+  req.session.adminUsername=admin.username;
+  req.session.adminIsOwner=admin.is_owner===true;
+  req.session.adminPermissions=Array.isArray(admin.permissions)?admin.permissions:[];
+  next();
+ }catch(err){console.error("Admin session validation failed:",err.message);res.status(503).json({error:"Could not validate administrator access."});}
+}
+const STAFF_PERMISSIONS=["overview","game","finance","players","reports","system","audit"];
+function requirePermission(req,res,next){
+ if(req.adminRecord?.is_owner===true)return next();
+ const p=req.path;
+ let needed=null;
+ if(p==="/overview")needed="overview";
+ else if(p==="/game-status")needed="game";
+ else if(p==="/players")needed="players";
+ else if(p==="/transactions")needed="reports";
+ else if(p==="/system")needed="system";
+ else if(p==="/audit-log")needed="audit";
+ else if(p.startsWith("/staff"))needed="staff";
+ else if(["/deposit-instructions","/referral-settings","/referral-rewards"].includes(p)||p.startsWith("/requests")||p.startsWith("/deposits")||p.startsWith("/withdrawals"))needed="finance";
+ if(!needed||!Array.isArray(req.adminRecord?.permissions)||!req.adminRecord.permissions.includes(needed))
+  return res.status(403).json({error:"You do not have permission to access this section."});
+ next();
+}
+function requireOwner(req,res,next){if(req.adminRecord?.is_owner===true)return next();return res.status(403).json({error:"Only the main administrator can manage employee accounts."});}
+function validPermissions(value){return Array.isArray(value)&&value.every(x=>STAFF_PERMISSIONS.includes(x))?[...new Set(value)]:null;}
+async function auditStaffAction(req,action,targetId,details={}){
+ await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,$3,$4::jsonb)",[req.adminRecord.id,req.adminRecord.username,action,JSON.stringify({targetAdminId:targetId,...details})]);
+}
 router.use(requireDb);
 router.get("/status",async(_req,res)=>{try{const r=await getPool().query("SELECT COUNT(*)::int AS count FROM administrators");res.json({setupRequired:r.rows[0].count===0});}catch{res.status(500).json({error:"Could not check administrator setup."});}});
 router.post("/setup",adminLimiter,async(req,res)=>{
@@ -38,18 +79,53 @@ router.post("/setup",adminLimiter,async(req,res)=>{
  if(typeof password!=="string"||password.length<12||Buffer.byteLength(password,"utf8")>72)return res.status(400).json({error:"Admin password must be at least 12 characters (maximum 72 bytes)."});
  const client=await getPool().connect();
  try{await client.query("BEGIN");await client.query("SELECT pg_advisory_xact_lock(741926031)");const count=await client.query("SELECT COUNT(*)::int AS count FROM administrators");if(count.rows[0].count!==0){await client.query("ROLLBACK");return res.status(409).json({error:"The first administrator already exists. Setup is permanently closed."});}
- const hash=await bcrypt.hash(password,12);const created=await client.query("INSERT INTO administrators(username,password_hash) VALUES($1,$2) RETURNING id,username",[username,hash]);await client.query("COMMIT");res.status(201).json({ok:true,message:"Administrator created. Please log in."});
+ const hash=await bcrypt.hash(password,12);const created=await client.query("INSERT INTO administrators(username,password_hash,is_owner,is_active,permissions) VALUES($1,$2,TRUE,TRUE,'[]'::jsonb) RETURNING id,username",[username,hash]);await client.query("COMMIT");res.status(201).json({ok:true,message:"Administrator created. Please log in."});
  }catch(err){try{await client.query("ROLLBACK")}catch{} if(err.code==="23505")return res.status(409).json({error:"That username is already in use."});console.error("Admin setup failed:",err.message);res.status(500).json({error:"Could not create administrator."});}finally{client.release();}
 });
 router.post("/login",adminLimiter,async(req,res)=>{
  const username=typeof(req.body&&req.body.username)==="string"?req.body.username.trim().toLowerCase():"",password=req.body&&req.body.password;
- try{const r=await getPool().query("SELECT id,username,password_hash FROM administrators WHERE username=$1",[username]);const admin=r.rows[0];const valid=admin&&typeof password==="string"?await bcrypt.compare(password,admin.password_hash):false;if(!valid)return res.status(401).json({error:"Username or password is incorrect."});
- req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start admin session."});req.session.adminId=String(admin.id);req.session.adminUsername=admin.username;req.session.save(async saveErr=>{if(saveErr)return res.status(500).json({error:"Could not save admin session."});try{await getPool().query("UPDATE administrators SET last_login_at=NOW() WHERE id=$1",[admin.id]);}catch{}res.json({ok:true,username:admin.username});});});
+ try{const r=await getPool().query("SELECT id,username,password_hash,is_owner,is_active,permissions FROM administrators WHERE username=$1",[username]);const admin=r.rows[0];const valid=admin&&admin.is_active===true&&typeof password==="string"?await bcrypt.compare(password,admin.password_hash):false;if(!valid)return res.status(401).json({error:"Username or password is incorrect."});
+ req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start admin session."});req.session.adminId=String(admin.id);req.session.adminUsername=admin.username;req.session.adminIsOwner=admin.is_owner===true;req.session.adminPermissions=Array.isArray(admin.permissions)?admin.permissions:[];req.session.save(async saveErr=>{if(saveErr)return res.status(500).json({error:"Could not save admin session."});try{await getPool().query("UPDATE administrators SET last_login_at=NOW() WHERE id=$1",[admin.id]);}catch{}res.json({ok:true,username:admin.username});});});
  }catch(err){console.error("Admin login failed:",err.message);res.status(500).json({error:"Could not sign in."});}
 });
-router.get("/me",(req,res)=>res.json({authenticated:Boolean(req.session.adminId),username:req.session.adminUsername||null}));
+router.get("/me",async(req,res)=>{
+ if(!req.session.adminId)return res.json({authenticated:false,username:null,isOwner:false,permissions:[]});
+ try{const r=await getPool().query("SELECT username,is_owner,is_active,permissions FROM administrators WHERE id=$1",[req.session.adminId]);const a=r.rows[0];if(!a||!a.is_active)return req.session.destroy(()=>res.json({authenticated:false,username:null,isOwner:false,permissions:[]}));
+ req.session.adminUsername=a.username;req.session.adminIsOwner=a.is_owner===true;req.session.adminPermissions=Array.isArray(a.permissions)?a.permissions:[];
+ res.json({authenticated:true,username:a.username,isOwner:a.is_owner===true,permissions:req.session.adminPermissions});
+ }catch(err){console.error("Admin profile lookup failed:",err.message);res.status(500).json({error:"Could not load administrator profile."});}
+});
 router.post("/logout",requireAdmin,(req,res)=>req.session.destroy(err=>{if(err)return res.status(500).json({error:"Could not log out."});res.clearCookie("wingo.sid",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax"});res.json({ok:true});}));
-router.use(requireAdmin);
+router.use(requireAdmin,requirePermission);
+
+// Owner-only employee management. Employees are separate administrator identities
+// with explicit section permissions; they never inherit owner access.
+router.get("/staff",requireOwner,async(_req,res)=>{
+ try{const r=await getPool().query("SELECT id,username,is_active,permissions,created_at,last_login_at FROM administrators WHERE is_owner=FALSE ORDER BY created_at DESC");
+  res.json({employees:r.rows.map(x=>({id:String(x.id),username:x.username,isActive:x.is_active===true,permissions:Array.isArray(x.permissions)?x.permissions:[],createdAt:x.created_at,lastLoginAt:x.last_login_at}))});
+ }catch(err){console.error("Staff list failed:",err.message);res.status(500).json({error:"Could not load employee accounts."});}
+});
+router.post("/staff",requireOwner,async(req,res)=>{
+ const username=typeof req.body?.username==="string"?req.body.username.trim().toLowerCase():"";
+ const password=req.body?.password;const permissions=validPermissions(req.body?.permissions);
+ if(!/^[a-z0-9_]{4,40}$/.test(username))return res.status(400).json({error:"Username must be 4–40 characters using letters, numbers, or underscores."});
+ if(typeof password!=="string"||password.length<12||Buffer.byteLength(password,"utf8")>72)return res.status(400).json({error:"Employee password must be at least 12 characters (maximum 72 bytes)."});
+ if(!permissions||permissions.length===0)return res.status(400).json({error:"Select at least one permission."});
+ try{const hash=await bcrypt.hash(password,12);const r=await getPool().query("INSERT INTO administrators(username,password_hash,is_owner,is_active,permissions) VALUES($1,$2,FALSE,TRUE,$3::jsonb) RETURNING id,username,is_active,permissions,created_at,last_login_at",[username,hash,JSON.stringify(permissions)]);const a=r.rows[0];await auditStaffAction(req,"employee_created",a.id,{username:a.username,permissions});res.status(201).json({ok:true,employee:{id:String(a.id),username:a.username,isActive:a.is_active,permissions:a.permissions,createdAt:a.created_at,lastLoginAt:a.last_login_at}});
+ }catch(err){if(err.code==="23505")return res.status(409).json({error:"That username is already in use."});console.error("Employee creation failed:",err.message);res.status(500).json({error:"Could not create employee account."});}
+});
+router.put("/staff/:id",requireOwner,async(req,res)=>{
+ const id=req.params.id;const permissions=validPermissions(req.body?.permissions);const isActive=req.body?.isActive;
+ if(!/^\d+$/.test(id)||!permissions||permissions.length===0||typeof isActive!=="boolean")return res.status(400).json({error:"Choose at least one permission and a valid account status."});
+ try{const r=await getPool().query("UPDATE administrators SET permissions=$1::jsonb,is_active=$2 WHERE id=$3 AND is_owner=FALSE RETURNING id,username,is_active,permissions,created_at,last_login_at",[JSON.stringify(permissions),isActive,id]);if(!r.rowCount)return res.status(404).json({error:"Employee account not found."});const a=r.rows[0];await auditStaffAction(req,isActive?"employee_updated":"employee_deactivated",a.id,{username:a.username,permissions,isActive});res.json({ok:true,employee:{id:String(a.id),username:a.username,isActive:a.is_active,permissions:a.permissions,createdAt:a.created_at,lastLoginAt:a.last_login_at}});
+ }catch(err){console.error("Employee update failed:",err.message);res.status(500).json({error:"Could not update employee account."});}
+});
+router.post("/staff/:id/reset-password",requireOwner,async(req,res)=>{
+ const id=req.params.id,password=req.body?.password;
+ if(!/^\d+$/.test(id)||typeof password!=="string"||password.length<12||Buffer.byteLength(password,"utf8")>72)return res.status(400).json({error:"Enter a new password of at least 12 characters (maximum 72 bytes)."});
+ try{const hash=await bcrypt.hash(password,12);const r=await getPool().query("UPDATE administrators SET password_hash=$1 WHERE id=$2 AND is_owner=FALSE RETURNING id,username",[hash,id]);if(!r.rowCount)return res.status(404).json({error:"Employee account not found."});await auditStaffAction(req,"employee_password_reset",id,{username:r.rows[0].username});res.json({ok:true,message:"Employee password updated."});}
+ catch(err){console.error("Employee password reset failed:",err.message);res.status(500).json({error:"Could not reset employee password."});}
+});
 router.get("/overview",async(_req,res)=>{
  try{
   const db=getPool();
@@ -111,7 +187,7 @@ router.get("/system",async(_req,res)=>{
  const uptime=`${Math.floor(seconds/3600)}h ${Math.floor((seconds%3600)/60)}m`;
  res.json({database,uptime,environment:process.env.NODE_ENV||"development",realMoneyPayments:"disabled",gameEngine:"connected"});
 });
-router.get("/audit-log",async(req,res)=>{try{const action=typeof req.query.action==="string"?req.query.action:"all";const valid=["all","request_approved","request_rejected"].includes(action)?action:"all";const r=await getPool().query("SELECT id,admin_username,action,request_id,player_id,amount_vc,details,created_at FROM admin_audit_log WHERE ($1='all' OR action=$1) ORDER BY created_at DESC LIMIT 100",[valid]);res.json({entries:r.rows.map(x=>({...x,id:String(x.id),requestId:x.request_id==null?null:String(x.request_id),playerId:x.player_id==null?null:String(x.player_id),amountVC:x.amount_vc==null?null:Number(x.amount_vc)}))});}catch(err){console.error("Admin audit log failed:",err.message);res.status(500).json({error:"Could not load the admin activity log."});}});
+router.get("/audit-log",async(req,res)=>{try{const action=typeof req.query.action==="string"?req.query.action:"all";const valid=["all","request_approved","request_rejected","employee_created","employee_updated","employee_deactivated","employee_password_reset"].includes(action)?action:"all";const r=await getPool().query("SELECT id,admin_username,action,request_id,player_id,amount_vc,details,created_at FROM admin_audit_log WHERE ($1='all' OR action=$1) ORDER BY created_at DESC LIMIT 100",[valid]);res.json({entries:r.rows.map(x=>({...x,id:String(x.id),requestId:x.request_id==null?null:String(x.request_id),playerId:x.player_id==null?null:String(x.player_id),amountVC:x.amount_vc==null?null:Number(x.amount_vc)}))});}catch(err){console.error("Admin audit log failed:",err.message);res.status(500).json({error:"Could not load the admin activity log."});}});
 router.get("/requests",async(req,res)=>{try{const status=["pending","approved","rejected","all"].includes(req.query.status)?req.query.status:"pending";const search=typeof req.query.search==="string"?req.query.search.trim().slice(0,40):"";const r=await getPool().query(`SELECT cr.id,cr.player_id,p.phone_number,cr.amount_vc,cr.status,cr.player_note,cr.admin_note,cr.created_at,cr.reviewed_at FROM coin_requests cr JOIN players p ON p.id=cr.player_id WHERE ($1='all' OR cr.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR cr.id::text=$2) ORDER BY CASE WHEN cr.status='pending' THEN 0 ELSE 1 END,cr.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({requests:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}catch(err){console.error("Admin requests failed:",err.message);res.status(500).json({error:"Could not load requests."});}});
 router.post("/requests/:id/review",async(req,res)=>{
  const id=req.params.id,decision=req.body&&req.body.decision,note=typeof(req.body&&req.body.note)==="string"?req.body.note.trim().slice(0,250):null;
@@ -158,6 +234,44 @@ const DEFAULT_REFERRAL_REWARD_SETTINGS={
  referrerSecondPercentage:4,
  maxRewardVC:100
 };
+
+router.post('/withdrawals/:id/review', async (req,res)=>{
+ await ensureAdminDepositSchema();
+ const id=req.params.id,decision=req.body?.decision;
+ const note=typeof req.body?.note==='string'?req.body.note.trim().slice(0,250):'';
+ if(!/^\d+$/.test(id)||!['approve','reject'].includes(decision))return res.status(400).json({error:'Invalid withdrawal request or decision.'});
+ if(decision==='reject'&&!note)return res.status(400).json({error:'A rejection reason is required.'});
+ const client=await getPool().connect();
+ try{
+  await client.query('BEGIN');
+  const found=await client.query('SELECT * FROM withdrawal_requests WHERE id=$1 FOR UPDATE',[id]);
+  if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Withdrawal request not found.'});}
+  const row=found.rows[0];
+  if(row.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'This withdrawal has already been reviewed.'});}
+  const player=await client.query('SELECT id,balance_vc FROM players WHERE id=$1 FOR UPDATE',[row.player_id]);
+  if(!player.rowCount)throw new Error('Player account missing');
+  let balanceAfter=Number(player.rows[0].balance_vc);
+  if(decision==='reject'){
+   const allocations=await client.query('SELECT source_id,amount_vc FROM withdrawal_source_allocations WHERE withdrawal_id=$1 ORDER BY id FOR UPDATE',[row.id]);
+   const allocated=allocations.rows.reduce((sum,a)=>sum+Number(a.amount_vc),0);
+   if(allocated!==Number(row.amount_vc))throw new Error('Withdrawal source allocations do not match the request; refund stopped for safety.');
+   for(const a of allocations.rows){
+    const restored=await client.query('UPDATE wallet_sources SET remaining_vc=remaining_vc+$1 WHERE id=$2 AND player_id=$3 RETURNING id',[a.amount_vc,a.source_id,row.player_id]);
+    if(!restored.rowCount)throw new Error('Original wallet source missing; refund stopped for safety.');
+   }
+   const updated=await client.query('UPDATE players SET balance_vc=balance_vc+$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc',[row.amount_vc,row.player_id]);
+   balanceAfter=Number(updated.rows[0].balance_vc);
+   await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key) VALUES($1,$2,$3,'virtual_withdrawal_refund',$4,$5)`,[row.player_id,row.amount_vc,balanceAfter,req.session.adminId,`withdrawal-refund:${row.id}`]);
+  }
+  const status=decision==='approve'?'approved':'rejected';
+  await client.query('UPDATE withdrawal_requests SET status=$1,admin_note=$2,reviewed_at=NOW() WHERE id=$3',[status,note||null,row.id]);
+  await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,amount_vc,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)`,[req.session.adminId,req.session.adminUsername||'Administrator',`withdrawal_${status}`,row.id,row.player_id,row.amount_vc,JSON.stringify({note:note||null,refundedVC:decision==='reject'?Number(row.amount_vc):0})]);
+  await client.query('COMMIT');
+  res.json({ok:true,status,balanceVC:balanceAfter,message:decision==='approve'?'Withdrawal approved.':'Withdrawal rejected and the full amount was refunded to the original wallet sources.'});
+ }catch(err){await client.query('ROLLBACK').catch(()=>{});console.error('Withdrawal review failed:',err.message);res.status(500).json({error:'Could not review withdrawal. No changes were committed.'});}
+ finally{client.release();}
+});
+
 router.get('/referral-settings', async (_req,res)=>{
  try {
   const r=await getPool().query("SELECT setting_value FROM app_settings WHERE setting_key='referral_reward_settings'");

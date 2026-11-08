@@ -28,7 +28,14 @@ function requireDb(_req,res,next){
   ensureCommunicationsSchema().then(next).catch(err=>{console.error("Communications schema error:",err.message);res.status(503).json({error:"Announcements are not ready yet."});});
 }
 function requirePlayer(req,res,next){if(!req.session.playerId)return res.status(401).json({error:"Please sign in to view notifications."});next();}
-function requireAdmin(req,res,next){if(!req.session.adminId)return res.status(401).json({error:"Admin login required."});next();}
+async function requireAdmin(req,res,next){
+ if(!req.session.adminId)return res.status(401).json({error:"Admin login required."});
+ try{const r=await getPool().query("SELECT is_owner,is_active,permissions FROM administrators WHERE id=$1",[req.session.adminId]);const a=r.rows[0];
+  if(!a||!a.is_active)return res.status(401).json({error:"This administrator account is inactive."});
+  if(a.is_owner!==true&&(!Array.isArray(a.permissions)||!a.permissions.includes("system")))return res.status(403).json({error:"You do not have permission to manage announcements."});
+  next();
+ }catch(err){console.error("Announcement admin permission check failed:",err.message);res.status(503).json({error:"Could not validate administrator access."});}
+}
 router.use(requireDb);
 
 router.get("/announcements",requirePlayer,async(req,res)=>{
