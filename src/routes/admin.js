@@ -150,14 +150,39 @@ router.get('/withdrawals', async (req,res)=>{
  catch(err){console.error('Admin withdrawals load failed:',err.message);res.status(500).json({error:'Could not load withdrawal requests.'});}
 });
 
+const DEFAULT_REFERRAL_REWARD_SETTINGS={
+ enabled:false,
+ refereeFirstPercentage:10,
+ refereeSecondPercentage:5,
+ referrerFirstPercentage:5,
+ referrerSecondPercentage:4,
+ maxRewardVC:100
+};
 router.get('/referral-settings', async (_req,res)=>{
- try { const r=await getPool().query("SELECT setting_value FROM app_settings WHERE setting_key='referral_reward_settings'"); const v=r.rows[0]?.setting_value||{enabled:false,percentage:5,maxRewardVC:100}; res.json({settings:{enabled:!!v.enabled,percentage:Number(v.percentage||0),maxRewardVC:Number(v.maxRewardVC||0)}}); }
- catch(err){console.error('Referral settings load failed:',err.message);res.status(500).json({error:'Could not load referral settings.'});}
+ try {
+  const r=await getPool().query("SELECT setting_value FROM app_settings WHERE setting_key='referral_reward_settings'");
+  const v=r.rows[0]?.setting_value||{};
+  const settings={...DEFAULT_REFERRAL_REWARD_SETTINGS,...v};
+  // Older versions stored one shared percentage. New independent defaults apply unless
+  // the corresponding recipient/deposit-specific setting has already been saved.
+  for(const key of ['refereeFirstPercentage','refereeSecondPercentage','referrerFirstPercentage','referrerSecondPercentage']) settings[key]=Number(settings[key]);
+  settings.maxRewardVC=Number(settings.maxRewardVC);
+  settings.enabled=settings.enabled===true;
+  res.json({settings});
+ } catch(err){console.error('Referral settings load failed:',err.message);res.status(500).json({error:'Could not load referral settings.'});}
 });
 router.put('/referral-settings', async (req,res)=>{
- const enabled=req.body?.enabled===true, percentage=Number(req.body?.percentage), maxRewardVC=Number(req.body?.maxRewardVC);
- if(!Number.isFinite(percentage)||percentage<0.01||percentage>100||!Number.isInteger(maxRewardVC)||maxRewardVC<1||maxRewardVC>1000000) return res.status(400).json({error:'Enter a percentage from 0.01 to 100 and a whole-number maximum reward from 1 to 1,000,000 VC.'});
- try { const value={enabled,percentage,maxRewardVC}; await getPool().query("INSERT INTO app_settings(setting_key,setting_value) VALUES('referral_reward_settings',$1::jsonb) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(value)]); await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,'referral_settings_updated',$3::jsonb)",[req.session.adminId,req.session.adminUsername||'Administrator',JSON.stringify(value)]); res.json({ok:true,settings:value,message:'Referral reward settings saved.'}); }
+ const enabled=req.body?.enabled===true;
+ const value={enabled,
+  refereeFirstPercentage:Number(req.body?.refereeFirstPercentage),
+  refereeSecondPercentage:Number(req.body?.refereeSecondPercentage),
+  referrerFirstPercentage:Number(req.body?.referrerFirstPercentage),
+  referrerSecondPercentage:Number(req.body?.referrerSecondPercentage),
+  maxRewardVC:Number(req.body?.maxRewardVC)};
+ const percentages=[value.refereeFirstPercentage,value.refereeSecondPercentage,value.referrerFirstPercentage,value.referrerSecondPercentage];
+ if(percentages.some(p=>!Number.isFinite(p)||p<0.01||p>100)||!Number.isInteger(value.maxRewardVC)||value.maxRewardVC<1||value.maxRewardVC>1000000)
+  return res.status(400).json({error:'Enter all four percentages from 0.01 to 100 and a whole-number maximum reward from 1 to 1,000,000 VC.'});
+ try { await getPool().query("INSERT INTO app_settings(setting_key,setting_value) VALUES('referral_reward_settings',$1::jsonb) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(value)]); await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,'referral_settings_updated',$3::jsonb)",[req.session.adminId,req.session.adminUsername||'Administrator',JSON.stringify(value)]); res.json({ok:true,settings:value,message:'Referral reward settings saved.'}); }
  catch(err){console.error('Referral settings save failed:',err.message);res.status(500).json({error:'Could not save referral settings.'});}
 });
 router.get('/referral-rewards', async (_req,res)=>{
@@ -219,40 +244,44 @@ router.post('/deposits/:id/review', async (req,res)=>{
    if(referral.rowCount){
     const depositNumber=approvedCount+1;
     const setting=await client.query("SELECT setting_value FROM app_settings WHERE setting_key='referral_reward_settings'");
-    const cfg=setting.rows[0]?.setting_value||{enabled:false,percentage:0,maxRewardVC:0};
+    const cfg={...DEFAULT_REFERRAL_REWARD_SETTINGS,...(setting.rows[0]?.setting_value||{})};
     if(cfg.enabled===true && depositNumber<=2){
-     const pct=Number(cfg.percentage), cap=Number(cfg.maxRewardVC);
-     if(Number.isFinite(pct)&&pct>0&&pct<=100&&Number.isInteger(cap)&&cap>0){
-      const calculated=Math.floor(Number(row.amount_vc)*pct/100), reward=Math.min(calculated,cap);
-      if(reward>0){
-       const recipients=[
-        {playerId:referral.rows[0].referrer_player_id,role:'referrer'},
-        {playerId:referral.rows[0].referred_player_id,role:'referee'}
-       ];
-       for(const recipient of recipients){
-        const inserted=await client.query(`INSERT INTO referral_rewards(
-          referral_id,referrer_player_id,referred_player_id,recipient_player_id,recipient_role,
-          deposit_request_id,deposit_number,deposit_amount_vc,percentage,reward_vc)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-         ON CONFLICT(deposit_request_id,recipient_role) DO NOTHING RETURNING id`,[
-          referral.rows[0].id,referral.rows[0].referrer_player_id,referral.rows[0].referred_player_id,
-          recipient.playerId,recipient.role,row.id,depositNumber,row.amount_vc,pct,reward
-        ]);
-        if(!inserted.rowCount)continue;
-        const creditedPlayer=await client.query('UPDATE players SET balance_vc=balance_vc+$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc',[reward,recipient.playerId]);
-        if(!creditedPlayer.rowCount)throw new Error(`Referral ${recipient.role} account missing`);
-        await client.query(`INSERT INTO wallet_sources(player_id,source_type,original_vc,remaining_vc,wagering_required_vc,reference_type,reference_id)
-          VALUES($1,'referral',$2,$2,$3,'referral_reward',$4)`,[recipient.playerId,reward,reward*4,inserted.rows[0].id]);
-        await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key)
-          VALUES($1,$2,$3,'referral_reward',$4,$5)`,[recipient.playerId,reward,creditedPlayer.rows[0].balance_vc,req.session.adminId,`referral-reward:${row.id}:${recipient.role}`]);
-        await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,amount_vc,details)
-          VALUES($1,$2,'referral_reward_credited',$3,$4,$5,$6::jsonb)`,[
-          req.session.adminId,req.session.adminUsername||'Administrator',row.id,recipient.playerId,reward,
-          JSON.stringify({recipientRole:recipient.role,referrerPlayerId:String(referral.rows[0].referrer_player_id),referredPlayerId:String(row.player_id),depositNumber,depositAmountVC:Number(row.amount_vc),percentage:pct,maxRewardVC:cap})
-        ]);
-       }
-       await client.query("UPDATE player_referrals SET status='rewarded',qualified_at=COALESCE(qualified_at,NOW()) WHERE id=$1",[referral.rows[0].id]);
+     const cap=Number(cfg.maxRewardVC);
+     if(Number.isInteger(cap)&&cap>0){
+      const recipients=[
+       {playerId:referral.rows[0].referrer_player_id,role:'referrer'},
+       {playerId:referral.rows[0].referred_player_id,role:'referee'}
+      ];
+      for(const recipient of recipients){
+       const percentageKey=recipient.role==='referee'
+        ?(depositNumber===1?'refereeFirstPercentage':'refereeSecondPercentage')
+        :(depositNumber===1?'referrerFirstPercentage':'referrerSecondPercentage');
+       const pct=Number(cfg[percentageKey]);
+       if(!Number.isFinite(pct)||pct<=0||pct>100)continue;
+       const calculated=Math.floor(Number(row.amount_vc)*pct/100), reward=Math.min(calculated,cap);
+       if(reward<=0)continue;
+       const inserted=await client.query(`INSERT INTO referral_rewards(
+         referral_id,referrer_player_id,referred_player_id,recipient_player_id,recipient_role,
+         deposit_request_id,deposit_number,deposit_amount_vc,percentage,reward_vc)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        ON CONFLICT(deposit_request_id,recipient_role) DO NOTHING RETURNING id`,[
+         referral.rows[0].id,referral.rows[0].referrer_player_id,referral.rows[0].referred_player_id,
+         recipient.playerId,recipient.role,row.id,depositNumber,row.amount_vc,pct,reward
+       ]);
+       if(!inserted.rowCount)continue;
+       const creditedPlayer=await client.query('UPDATE players SET balance_vc=balance_vc+$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc',[reward,recipient.playerId]);
+       if(!creditedPlayer.rowCount)throw new Error(`Referral ${recipient.role} account missing`);
+       await client.query(`INSERT INTO wallet_sources(player_id,source_type,original_vc,remaining_vc,wagering_required_vc,reference_type,reference_id)
+         VALUES($1,'referral',$2,$2,$3,'referral_reward',$4)`,[recipient.playerId,reward,reward*4,inserted.rows[0].id]);
+       await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key)
+         VALUES($1,$2,$3,'referral_reward',$4,$5)`,[recipient.playerId,reward,creditedPlayer.rows[0].balance_vc,req.session.adminId,`referral-reward:${row.id}:${recipient.role}`]);
+       await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,amount_vc,details)
+         VALUES($1,$2,'referral_reward_credited',$3,$4,$5,$6::jsonb)`,[
+         req.session.adminId,req.session.adminUsername||'Administrator',row.id,recipient.playerId,reward,
+         JSON.stringify({recipientRole:recipient.role,referrerPlayerId:String(referral.rows[0].referrer_player_id),referredPlayerId:String(row.player_id),depositNumber,depositAmountVC:Number(row.amount_vc),percentage:pct,maxRewardVC:cap})
+       ]);
       }
+      await client.query("UPDATE player_referrals SET status='rewarded',qualified_at=COALESCE(qualified_at,NOW()) WHERE id=$1",[referral.rows[0].id]);
      }
     }
    }
