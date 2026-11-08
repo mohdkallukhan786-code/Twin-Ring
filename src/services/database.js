@@ -156,7 +156,7 @@ async function ensureReferralSchema() {
           ON referral_rewards(deposit_request_id, recipient_role);
         CREATE INDEX IF NOT EXISTS referral_rewards_recipient_created_idx ON referral_rewards(recipient_player_id, created_at DESC);
         INSERT INTO app_settings(setting_key,setting_value) VALUES
-          ('referral_reward_settings', '{"enabled":false,"percentage":5,"maxRewardVC":100}'::jsonb)
+          ('referral_reward_settings', '{"enabled":false,"refereeFirstPercentage":10,"refereeSecondPercentage":5,"referrerFirstPercentage":5,"referrerSecondPercentage":4,"maxRewardVC":100}'::jsonb)
           ON CONFLICT(setting_key) DO NOTHING;
         UPDATE players p SET referral_code = 'WG' || upper(substr(md5(random()::text || p.id::text), 1, 8)) WHERE referral_code IS NULL;
       `);
