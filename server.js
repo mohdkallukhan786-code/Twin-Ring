@@ -17,6 +17,8 @@ const gameRoutes = require("./src/routes/game");
 const referralRoutes = require("./src/routes/referrals");
 const agentRoutes = require("./src/routes/agents");
 const adminInsightsRoutes = require("./src/routes/admin-insights");
+const systemRoutes = require("./src/routes/system");
+const maintenanceMode = require("./src/middleware/maintenance-mode");
 const { startGameEngine } = require("./src/services/game-engine");
 const { notFound, errorHandler } = require("./src/middleware/errors");
 
@@ -58,6 +60,8 @@ app.use(session({
   }
 }));
 
+app.use(maintenanceMode);
+app.use("/api/system", systemRoutes);
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/wallet", walletRoutes);
