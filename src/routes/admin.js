@@ -8,6 +8,7 @@ const { ensureAgentSchema } = require("../services/agent-management");
 const { getAgentReport } = require("../services/agent-reports");
 const { notifyAgent } = require("../services/agent-notifications");
 const { revokeAccountSessions } = require("../services/session-security");
+const { getSystemSettings, saveSystemSettings } = require("../services/system-settings");
 const adminLimiter=rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:"draft-7",legacyHeaders:false,message:{error:"Too many admin attempts. Wait 15 minutes and try again."}});
 function safeEqual(a,b){ if(typeof a!=="string"||typeof b!=="string") return false; const aa=Buffer.from(a),bb=Buffer.from(b); return aa.length===bb.length && crypto.timingSafeEqual(aa,bb); }
 let adminDepositSchemaPromise;
@@ -60,7 +61,7 @@ function requirePermission(req,res,next){
  else if(p==="/game-status")needed="game";
  else if(p==="/players")needed="players";
  else if(p==="/transactions")needed="reports";
- else if(p==="/system")needed="system";
+ else if(p==="/system"||p.startsWith("/system-settings"))needed="system";
  else if(p==="/audit-log")needed="audit";
  else if(p.startsWith("/staff"))needed="staff";
  else if(["/deposit-instructions","/referral-settings","/referral-rewards"].includes(p)||p.startsWith("/requests")||p.startsWith("/deposits")||p.startsWith("/withdrawals"))needed="finance";
@@ -195,6 +196,15 @@ router.get("/transactions",async(_req,res)=>{
 });
 router.get("/game-status",async(_req,res)=>{
  try { const r=await getPool().query(`SELECT mode_seconds,period_id,opens_at,closes_at,status,result_number,result_colour FROM game_rounds WHERE period_id IN (SELECT period_id FROM game_rounds WHERE opens_at<=NOW() AND closes_at>NOW()) ORDER BY mode_seconds`); const bets=await getPool().query(`SELECT r.mode_seconds,COUNT(b.id)::int AS bet_count,COALESCE(SUM(b.stake_vc),0)::text AS stake_vc FROM game_rounds r LEFT JOIN bets b ON b.round_id=r.id AND b.status='accepted' WHERE r.opens_at<=NOW() AND r.closes_at>NOW() GROUP BY r.mode_seconds`); res.json({rounds:r.rows.map(x=>({...x,id:x.period_id,modeSeconds:Number(x.mode_seconds)})),exposure:bets.rows.map(x=>({modeSeconds:Number(x.mode_seconds),betCount:x.bet_count,stakeVC:Number(x.stake_vc)}))}); } catch(err) { console.error("Admin game status failed:",err.message); res.status(500).json({error:"Could not load live game status."}); }
+});
+router.get("/system-settings",requireOwner,async(_req,res)=>{try{res.json({settings:await getSystemSettings(true)});}catch(err){console.error("System settings load failed:",err.message);res.status(500).json({error:"Could not load system settings."});}});
+router.put("/system-settings",requireOwner,async(req,res)=>{
+ const b=req.body||{}, periods=b.gamePeriods||{}, announcement=b.announcement||{};
+ const minBetVC=Number(b.minBetVC),maxBetVC=Number(b.maxBetVC);
+ if(typeof b.maintenanceMode!=="boolean"||typeof b.maintenanceMessage!=="string"||b.maintenanceMessage.trim().length<3||b.maintenanceMessage.length>500||![30,60,180,300].every(m=>typeof periods[m]==="boolean")||!Number.isSafeInteger(minBetVC)||!Number.isSafeInteger(maxBetVC)||minBetVC<1||maxBetVC<minBetVC||maxBetVC>1000000||!["enabled"].every(()=>typeof announcement.enabled==="boolean")||typeof announcement.title!=="string"||announcement.title.length>120||typeof announcement.message!=="string"||announcement.message.length>1000|| (announcement.enabled&&(!announcement.title.trim()||!announcement.message.trim()))) return res.status(400).json({error:"Check maintenance message, game periods, bet limits and announcement details."});
+ if(!Object.values(periods).some(Boolean))return res.status(400).json({error:"At least one game period must remain enabled."});
+ try{const settings=await saveSystemSettings({maintenanceMode:b.maintenanceMode,maintenanceMessage:b.maintenanceMessage,gamePeriods:periods,minBetVC,maxBetVC,announcement});await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,'system_settings_updated',$3::jsonb)",[req.adminRecord.id,req.adminRecord.username,JSON.stringify({maintenanceMode:settings.maintenanceMode,gamePeriods:settings.gamePeriods,minBetVC,maxBetVC,announcementEnabled:settings.announcement.enabled})]);res.json({ok:true,settings,message:"System settings saved."});}
+ catch(err){console.error("System settings update failed:",err.message);res.status(500).json({error:"Could not save system settings."});}
 });
 router.get("/system",async(_req,res)=>{
  let database="unavailable";

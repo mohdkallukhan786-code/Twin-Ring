@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { getPool, ensurePhase3Schema } = require('../services/database');
 const { MODES, MAX_STAKE, FEE_BPS, PAYOUTS, ensureGameSchema, currentPeriod, isWinner, multiplierFor } = require('../services/game-engine');
 const { allocateBetCost } = require('../services/wallet-accounting');
+const { getSystemSettings } = require('../services/system-settings');
 
 router.use(async (_req, res, next) => {
   try {
@@ -26,6 +27,8 @@ router.get('/round', async (req, res) => {
   const mode = modeValue(req.query.mode || 30);
   if (!mode) return res.status(400).json({ error: 'Unsupported game mode.' });
   try {
+    const settings = await getSystemSettings();
+    if (!settings.gamePeriods[mode]) return res.status(403).json({ error: 'This game period is currently disabled by the administrator.' });
     const p = currentPeriod(mode);
     const r = await getPool().query('SELECT * FROM game_rounds WHERE period_id=$1', [p.periodId]);
     if (!r.rowCount) return res.status(503).json({ error: 'Round is initializing. Please retry shortly.' });
@@ -48,8 +51,9 @@ router.post('/bets', requirePlayer, async (req, res) => {
   const selection = String(req.body && req.body.selection !== undefined ? req.body.selection : '');
   const stake = Number(req.body && req.body.stakeVC);
   const key = typeof (req.body && req.body.idempotencyKey) === 'string' ? req.body.idempotencyKey : '';
-  if (!mode || !['colour','number','size'].includes(type) || !Number.isSafeInteger(stake) || stake < 1 || stake > MAX_STAKE || !/^[A-Za-z0-9_-]{16,120}$/.test(key)) {
-    return res.status(400).json({ error: 'Invalid bet details. Please check your selection and amount.' });
+  const settings = await getSystemSettings();
+  if (!mode || !settings.gamePeriods[mode] || !['colour','number','size'].includes(type) || !Number.isSafeInteger(stake) || stake < settings.minBetVC || stake > settings.maxBetVC || !/^[A-Za-z0-9_-]{16,120}$/.test(key)) {
+    return res.status(400).json({ error: `Invalid bet. Enabled periods: ${settings.gamePeriods[mode] ? 'yes' : 'no'}; allowed stake: ${settings.minBetVC}–${settings.maxBetVC} VC.` });
   }
   const mult = multiplierFor(type, selection);
   const validSelection = mult && (type !== 'number' || /^(?:[0-9])$/.test(selection)) && (type !== 'size' || ['Big','Small'].includes(selection)) && (type !== 'colour' || ['Green','Red','Violet'].includes(selection));
