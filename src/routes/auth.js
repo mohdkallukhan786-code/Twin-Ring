@@ -144,6 +144,57 @@ router.post("/login", authLimiter, async (req, res) => {
   }
 });
 
+
+router.patch("/profile", async (req, res) => {
+  if (!req.session.playerId) return res.status(401).json({ error: "Please sign in to update your account." });
+  const phone = normalizePhone(req.body && req.body.phoneNumber);
+  const currentPassword = req.body && req.body.currentPassword;
+  if (!phone || typeof currentPassword !== "string" || !currentPassword || currentPassword.length > 72) {
+    return res.status(400).json({ error: "Enter a valid phone number and your current password." });
+  }
+  try {
+    const db = getPool();
+    const existing = await db.query("SELECT id, password_hash FROM players WHERE id=$1", [req.session.playerId]);
+    if (!existing.rowCount) return res.status(401).json({ error: "Your session has expired. Please sign in again." });
+    if (!(await bcrypt.compare(currentPassword, existing.rows[0].password_hash))) {
+      return res.status(403).json({ error: "Your current password is incorrect." });
+    }
+    const updated = await db.query(
+      "UPDATE players SET phone_number=$1, updated_at=NOW() WHERE id=$2 RETURNING id, phone_number, balance_vc, created_at",
+      [phone, req.session.playerId]
+    );
+    res.json({ player: safePlayer(updated.rows[0]) });
+  } catch (err) {
+    if (err.code === "23505") return res.status(409).json({ error: "That phone number is already registered to another account." });
+    console.error("Player profile update failed:", err.message);
+    res.status(500).json({ error: "Could not update your account. Please try again." });
+  }
+});
+
+router.post("/password", async (req, res) => {
+  if (!req.session.playerId) return res.status(401).json({ error: "Please sign in to change your password." });
+  const currentPassword = req.body && req.body.currentPassword;
+  const newPassword = req.body && req.body.newPassword;
+  if (typeof currentPassword !== "string" || typeof newPassword !== "string" ||
+      newPassword.length < 8 || Buffer.byteLength(newPassword, "utf8") > 72) {
+    return res.status(400).json({ error: "New password must be at least 8 characters and no more than 72 bytes." });
+  }
+  try {
+    const db = getPool();
+    const existing = await db.query("SELECT password_hash FROM players WHERE id=$1", [req.session.playerId]);
+    if (!existing.rowCount) return res.status(401).json({ error: "Your session has expired. Please sign in again." });
+    if (!(await bcrypt.compare(currentPassword, existing.rows[0].password_hash))) {
+      return res.status(403).json({ error: "Your current password is incorrect." });
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await db.query("UPDATE players SET password_hash=$1, updated_at=NOW() WHERE id=$2", [passwordHash, req.session.playerId]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("Player password update failed:", err.message);
+    res.status(500).json({ error: "Could not change your password. Please try again." });
+  }
+});
+
 router.post("/logout", (req, res) => {
   req.session.destroy(err => {
     if (err) return res.status(500).json({ error: "Could not sign out. Please try again." });
