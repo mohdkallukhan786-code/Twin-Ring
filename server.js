@@ -15,6 +15,7 @@ const communicationsRoutes = require("./src/routes/communications");
 const gameRoutes = require("./src/routes/game");
 const referralRoutes = require("./src/routes/referrals");
 const agentRoutes = require("./src/routes/agents");
+const adminInsightsRoutes = require("./src/routes/admin-insights");
 const { startGameEngine } = require("./src/services/game-engine");
 const { notFound, errorHandler } = require("./src/middleware/errors");
 
@@ -62,12 +63,12 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/communications", communicationsRoutes);
 app.use("/api/game", gameRoutes);
 app.use("/api/referrals", referralRoutes);
-app.use("/api/agents", agentRoutes);
 app.use("/api/agent", agentRoutes);
+app.use("/api/admin-insights", adminInsightsRoutes);
+app.get("/agent",(req,res)=>res.sendFile(path.join(__dirname,"public","agent.html")));
 // Explicit wallet routes avoid the /wallet directory shadowing wallet.html.
 app.get("/wallet",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet.html")));
 app.get("/referrals",(req,res)=>res.sendFile(path.join(__dirname,"public","referrals.html")));
-app.get("/agent",(req,res)=>res.sendFile(path.join(__dirname,"public","agent.html")));
 app.get("/wallet/deposit",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet","deposit.html")));
 app.get("/wallet/withdrawal",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet","withdrawal.html")));
 app.use(express.static(path.join(__dirname,"public"),{extensions:["html"]}));
