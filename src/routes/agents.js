@@ -4,6 +4,7 @@ const rateLimit=require('express-rate-limit');
 const {getPool}=require('../services/database');
 const {ensureAgentSchema,recordAgentActivity}=require('../services/agent-management');
 const {getAgentReport}=require('../services/agent-reports');
+const {ensureAgentNotificationsSchema}=require('../services/agent-notifications');
 const limiter=rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-7',legacyHeaders:false});
 function ip(req){return String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'').split(',')[0].trim().slice(0,80)||null;}
 async function requireAgent(req,res,next){
@@ -38,6 +39,9 @@ router.post('/login',limiter,async(req,res)=>{
  }catch(e){console.error('Agent login failed:',e.message);res.status(503).json({error:'Agent service is not ready.'});}
 });
 router.get('/me',requireAgent,(req,res)=>res.json({authenticated:true,username:req.agentRecord.username,permissions:{dashboard:req.agentRecord.can_view_dashboard,players:req.agentRecord.can_view_players,reports:req.agentRecord.can_view_reports,commissions:req.agentRecord.can_view_commissions}}));
+router.get('/notifications',requireAgent,async(req,res)=>{try{await ensureAgentNotificationsSchema();const r=await getPool().query(`SELECT n.id,n.title,n.body,n.category,n.created_at,(rd.notification_id IS NOT NULL) AS is_read FROM agent_notifications n LEFT JOIN agent_notification_reads rd ON rd.notification_id=n.id AND rd.agent_id=$1 WHERE n.agent_id=$1 ORDER BY n.created_at DESC LIMIT 100`,[req.session.agentId]);res.set('Cache-Control','no-store').json({notifications:r.rows.map(n=>({...n,id:String(n.id),isRead:n.is_read,createdAt:n.created_at}))});}catch(e){console.error('Agent notifications failed:',e.message);res.status(500).json({error:'Could not load notifications.'});}});
+router.post('/notifications/:id/read',requireAgent,async(req,res)=>{if(!/^\d+$/.test(req.params.id))return res.status(400).json({error:'Invalid notification.'});try{await ensureAgentNotificationsSchema();const r=await getPool().query(`INSERT INTO agent_notification_reads(notification_id,agent_id) SELECT id,$2 FROM agent_notifications WHERE id=$1 AND agent_id=$2 ON CONFLICT DO NOTHING RETURNING notification_id`,[req.params.id,req.session.agentId]);const exists=await getPool().query('SELECT 1 FROM agent_notifications WHERE id=$1 AND agent_id=$2',[req.params.id,req.session.agentId]);if(!exists.rowCount)return res.status(404).json({error:'Notification not found.'});res.json({ok:true,changed:r.rowCount>0});}catch(e){res.status(500).json({error:'Could not mark notification as read.'});}});
+router.post('/notifications/read-all',requireAgent,async(req,res)=>{try{await ensureAgentNotificationsSchema();const r=await getPool().query(`INSERT INTO agent_notification_reads(notification_id,agent_id) SELECT n.id,$1 FROM agent_notifications n WHERE n.agent_id=$1 ON CONFLICT DO NOTHING`,[req.session.agentId]);res.json({ok:true,markedRead:r.rowCount});}catch(e){res.status(500).json({error:'Could not mark notifications as read.'});}});
 router.get('/dashboard',requireAgent,allow('can_view_dashboard'),async(req,res)=>{
  try{
   const id=req.session.agentId;
