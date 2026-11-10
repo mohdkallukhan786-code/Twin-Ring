@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b14">
+<title>Player Account · WinGo</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/account.css">
+<link rel="stylesheet" href="/css/phase21-theme.css">
+</head>
+<body class="account-page">
+<header class="account-topbar">
+<a class="back-link" href="/" aria-label="Back to game">‹</a>
+<div class="brand"><span class="brand-mark">W</span><span>Win<span class="gold">Go</span></span></div>
+<span class="account-tag">PLAYER</span>
+</header>
+<main class="account-shell">
+<section class="account-card">
+<div class="account-emblem">♙</div>
+<p class="eyebrow">YOUR ACCOUNT</p>
+<h1 id="heading">Welcome to WinGo</h1>
+<p class="account-subtitle" id="subtitle">Sign in or create an account to save your virtual coin balance.</p>
+<div id="accountPanel">
+<div class="form-switch" role="tablist" aria-label="Account action">
+<button type="button" class="switch-button active" id="loginTab" role="tab" aria-selected="true">Log in</button>
+<button type="button" class="switch-button" id="registerTab" role="tab" aria-selected="false">Create account</button>
+</div>
+<form id="accountForm" novalidate>
+<label for="phoneNumber">Phone number</label>
+<input id="phoneNumber" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit Indian number" maxlength="20" required>
+<p class="field-hint">Indian mobile numbers can be entered with or without +91.</p>
+<div id="referralCodeWrap" hidden><label for="referralCode">Invitation code (optional)</label><input id="referralCode" name="referralCode" type="text" maxlength="12" autocomplete="off" placeholder="Enter invitation code"></div>
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="At least 8 characters" required>
+<div id="confirmWrap" hidden>
+<label for="confirmPassword">Confirm password</label>
+<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Enter password again">
+</div>
+<button class="primary-button" id="submitButton" type="submit">Log in</button>
+<p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+</form>
+</div>
+<section id="signedInPanel" hidden>
+<p class="signed-label">SIGNED IN AS</p>
+<div class="phone-display" id="signedPhone">—</div>
+<div class="balance-card"><span>Virtual coin balance</span><strong><span id="signedBalance">0</span> <small>VC</small></strong></div>
+<p class="field-hint">These coins are for testing only. They cannot be purchased, withdrawn, or exchanged for money.</p>
+<section class="wallet-request">
+<h2>Request virtual coins</h2><p class="field-hint">This sends a request to the administrator. Coins are added only after approval. No real-money payment is available.</p>
+<form id="coinRequestForm"><label for="coinAmount">Amount (VC)</label><input id="coinAmount" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="e.g. 5000" required><label for="coinNote">Note (optional)</label><input id="coinNote" type="text" maxlength="250" placeholder="Optional message"><button class="primary-button" id="coinRequestButton" type="submit">Submit coin request</button><p id="coinRequestMessage" class="form-message" role="status" aria-live="polite"></p></form>
+<h3>My recent requests</h3><div id="coinRequestHistory" class="request-history">Sign in to view requests.</div>
+</section>
+<button class="primary-button" id="logoutButton" type="button">Log out</button>
+<p class="form-message" id="signedMessage" role="status" aria-live="polite"></p>
+</section>
+</section>
+<p class="security-note">🔒 Passwords are stored as secure hashes. Never share your password with anyone.</p>
+<a class="return-link" href="/">← Return to game</a>
+</main>
+<script src="/js/account.js" defer></script>
+</body>
+</html>
