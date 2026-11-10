@@ -7,6 +7,7 @@ const session = require("express-session");
 const PgSession = require("connect-pg-simple")(session);
 const { getPool, ensureAuthSchema, ensurePhase3Schema, ensureReferralSchema } = require("./src/services/database");
 const { apiLimiter } = require("./src/middleware/rate-limit");
+const { originGuard } = require("./src/middleware/origin-guard");
 const healthRoutes = require("./src/routes/health");
 const authRoutes = require("./src/routes/auth");
 const walletRoutes = require("./src/routes/wallet");
@@ -30,7 +31,8 @@ app.use(helmet({
   }}
 }));
 app.use(express.json({limit:"4mb"}));
-app.use("/api", apiLimiter);
+app.use("/api", (req,res,next)=>{ res.set("Cache-Control","no-store"); next(); });
+app.use("/api", originGuard, apiLimiter);
 
 const pool = getPool();
 const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(48).toString("hex");
