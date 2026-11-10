@@ -79,16 +79,20 @@ router.post('/bets', requirePlayer, async (req, res) => {
     if (!playerResult.rowCount) { await client.query('ROLLBACK'); return res.status(401).json({ error: 'Player account not found. Please log in again.' }); }
     const balance = Number(playerResult.rows[0].balance_vc);
     if (balance < totalCost) { await client.query('ROLLBACK'); return res.status(400).json({ error: `Insufficient virtual coins. This bet costs ${totalCost} VC including the ${fee} VC service fee.` }); }
-    const debited = await client.query('UPDATE players SET balance_vc=balance_vc-$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc', [totalCost, req.session.playerId]);
     const inserted = await client.query(`INSERT INTO bets(player_id,round_id,bet_type,selection,stake_vc,service_fee_vc,idempotency_key,status)
       VALUES($1,$2,$3,$4,$5,$6,$7,'accepted') RETURNING id,round_id,stake_vc,service_fee_vc,status,created_at`, [req.session.playerId, roundResult.rows[0].id, type, selection, stake, fee, key]);
+    // Allocate the source lots while their sum still matches the player's
+    // pre-bet balance. The player balance is debited immediately afterwards,
+    // in this same transaction, so both ledgers commit or roll back together.
     await allocateBetCost(client, req.session.playerId, inserted.rows[0].id, stake, fee);
+    const debited = await client.query('UPDATE players SET balance_vc=balance_vc-$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc', [totalCost, req.session.playerId]);
+    if (!debited.rowCount) throw new Error('Player account disappeared during bet placement');
     await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,bet_id,idempotency_key)
       VALUES($1,$2,$3,'bet_stake',$4,$7),($1,$5,$6,'bet_service_fee',$4,$8)`,
-      [req.session.playerId, -stake, balance - stake, inserted.rows[0].id, -fee, balance - totalCost,
+      [req.session.playerId, -stake, balance - stake, inserted.rows[0].id, -fee, Number(debited.rows[0].balance_vc),
        `bet:${inserted.rows[0].id}:stake`, `bet:${inserted.rows[0].id}:fee`]);
     await client.query('COMMIT');
-    res.status(201).json({ ok:true, bet:{id:String(inserted.rows[0].id),periodId:roundResult.rows[0].period_id,betType:type,selection,stakeVC:stake,serviceFeeVC:fee,status:'accepted'}, balanceVC:balance-totalCost, totalCostVC:totalCost });
+    res.status(201).json({ ok:true, bet:{id:String(inserted.rows[0].id),periodId:roundResult.rows[0].period_id,betType:type,selection,stakeVC:stake,serviceFeeVC:fee,status:'accepted'}, balanceVC:Number(debited.rows[0].balance_vc), totalCostVC:totalCost });
   } catch (err) {
     try { await client.query('ROLLBACK'); } catch {}
     if (err.code === '23505') return res.status(409).json({ error: 'This bet request was already processed. Refresh your game.' });
