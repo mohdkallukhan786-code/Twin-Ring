@@ -60,6 +60,24 @@ app.use(session({
   }
 }));
 
+app.use(async (req, res, next) => {
+  if (!req.session?.playerId || !req.path.startsWith('/api/')) return next();
+  try {
+    await ensureAuthSchema();
+    const result = await getPool().query('SELECT account_status FROM players WHERE id=$1', [req.session.playerId]);
+    if (!result.rowCount || result.rows[0].account_status !== 'active') {
+      return req.session.destroy(() => {
+        res.clearCookie('wingo.sid', { httpOnly:true, secure:process.env.NODE_ENV==='production', sameSite:'lax' });
+        res.status(403).json({ error: 'This player account is blocked or unavailable. Contact support.' });
+      });
+    }
+    next();
+  } catch (err) {
+    console.error('Player account status check failed:', err.message);
+    res.status(503).json({ error: 'Could not verify your account status. Please try again.' });
+  }
+});
+
 app.use(maintenanceMode);
 app.use("/api/system", systemRoutes);
 app.use("/api/health", healthRoutes);
