@@ -21,3 +21,64 @@ html,body{background:#080e18;color:var(--text)}body{background:radial-gradient(e
 .referral-settings-panel #saveReferralSettings{min-height:46px;padding:0 24px;grid-column:1/-1;justify-self:start}
 .referral-settings-panel #referralSettingsStatus{grid-column:1/-1}
 @media(max-width:680px){.referral-settings-panel{min-height:calc(100vh - 190px);padding:18px!important;gap:17px}.referral-settings-panel .toolbar{grid-template-columns:minmax(0,1fr);padding:15px;gap:14px}.referral-settings-panel #saveReferralSettings,.referral-settings-panel #referralSettingsStatus{grid-column:1}.referral-settings-panel #saveReferralSettings{width:100%}}
+
+/* Admin workspace width alignment: keep the content area flush with the full
+   space beside the navigation board instead of centering it in a narrow column. */
+#adminApp.app-shell{
+  width:100%;
+  max-width:none;
+  grid-template-columns:235px minmax(0,1fr);
+  justify-items:stretch;
+}
+#adminApp .main-panel{
+  width:100%;
+  max-width:none;
+  min-width:0;
+  margin:0;
+  justify-self:stretch;
+  box-sizing:border-box;
+  padding-left:clamp(18px,2.2vw,38px);
+  padding-right:clamp(18px,2.2vw,38px);
+}
+#adminApp .main-panel > .pagebar,
+#adminApp .main-panel > #dashMessage,
+#adminApp .main-panel > .section-view,
+#adminApp .main-panel > .app-footer{
+  width:100%;
+  max-width:none;
+  min-width:0;
+  margin-left:0;
+  margin-right:0;
+}
+#adminApp .section-view > *,
+#adminApp .section-view .panel,
+#adminApp .section-view .toolbar,
+#adminApp .section-view .table-wrap,
+#adminApp .section-view .request-list{
+  max-width:none;
+  min-width:0;
+  box-sizing:border-box;
+}
+#adminApp .section-view .table-wrap,
+#adminApp .section-view .request-list,
+#adminApp .section-view .panel{
+  width:100%;
+}
+#adminApp .content-grid{
+  width:100%;
+  grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);
+}
+#adminApp .stats-grid{
+  width:100%;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+@media(max-width:1050px){
+  #adminApp.app-shell{grid-template-columns:200px minmax(0,1fr)}
+  #adminApp .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #adminApp .content-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:680px){
+  #adminApp.app-shell{display:block;min-height:calc(100vh - 52px)}
+  #adminApp .main-panel{width:100%;padding-left:12px;padding-right:12px}
+  #adminApp .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
