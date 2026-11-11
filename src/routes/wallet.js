@@ -1,8 +1,6 @@
 const router = require("express").Router();
 const { getPool, ensurePhase3Schema } = require("../services/database");
 const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
-const { ensureWithdrawalSchema } = require("../services/withdrawal-schema");
-const { sendAdminMail } = require("../services/mailer");
 
 let depositSchemaReady;
 async function ensureDepositSchema() {
@@ -51,7 +49,6 @@ async function ensureDepositSchema() {
           ('deposit_instructions', to_jsonb('Please follow the deposit instructions provided by the administrator. Enter the UTR/reference number after completing your payment. Deposits are manually verified; coins are credited only after approval.'::text))
           ON CONFLICT(setting_key) DO NOTHING;
       `);
-      await ensureWithdrawalSchema(db);
     })().catch(err => { depositSchemaReady = null; throw err; });
   }
   await depositSchemaReady;
@@ -87,6 +84,16 @@ router.get("/deposit-info", async (_req,res)=>{
   } catch(err) { console.error("Deposit instructions load failed:",err.message); res.status(500).json({error:"Could not load deposit instructions."}); }
 });
 
+router.get("/payment-methods", async (_req,res)=>{
+  try{const r=await getPool().query('SELECT id,label,image_mime FROM payment_methods WHERE is_active=TRUE ORDER BY created_at DESC LIMIT 10');res.set('Cache-Control','no-store').json({methods:r.rows.map(x=>({...x,id:String(x.id),imageUrl:'/api/wallet/payment-methods/'+String(x.id)+'/image'}))});}
+  catch(err){console.error('Active payment methods failed:',err.message);res.status(500).json({error:'Could not load payment methods.'});}
+});
+router.get("/payment-methods/:id/image", async (req,res)=>{
+  if(!/^\d+$/.test(req.params.id))return res.status(400).end();
+  try{const r=await getPool().query('SELECT image_mime,image_data FROM payment_methods WHERE id=$1 AND is_active=TRUE',[req.params.id]);if(!r.rowCount)return res.status(404).end();res.set({'Content-Type':r.rows[0].image_mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).send(r.rows[0].image_data);}
+  catch(err){res.status(500).end();}
+});
+
 router.get("/history", async (req,res)=>{
   try {
     const result=await getPool().query(`SELECT id,amount_vc,utr,status,admin_note,created_at,reviewed_at,
@@ -112,6 +119,8 @@ router.post("/deposits", async (req,res)=>{
     if((mime==='image/jpeg'&&!jpeg)||(mime==='image/png'&&!png)) return res.status(400).json({error:"The uploaded file does not match its JPG/PNG image type."});
   }
   try {
+    const duplicate=await getPool().query('SELECT id FROM deposit_requests WHERE lower(trim(utr))=lower(trim($1)) LIMIT 1',[utr]);
+    if(duplicate.rowCount)return res.status(409).json({error:'This UTR/reference number has already been submitted. Check your deposit history.'});
     const result=await getPool().query(`INSERT INTO deposit_requests(player_id,amount_vc,utr,screenshot_mime,screenshot_data)
       VALUES($1,$2,$3,$4,$5) RETURNING id,amount_vc,utr,status,created_at`,[req.session.playerId,amount,utr,mime,bytes]);
     const row=result.rows[0];
@@ -120,33 +129,8 @@ router.post("/deposits", async (req,res)=>{
 });
 
 
-// Player bank details are used only to identify the destination for a manually handled request.
-router.get("/bank-account", async (req,res)=>{
-  try{const r=await getPool().query("SELECT id,account_holder,bank_name,account_number,ifsc_code,account_type,updated_at FROM player_bank_accounts WHERE player_id=$1",[req.session.playerId]);
-    const a=r.rows[0];res.json({bankAccount:a?{id:String(a.id),accountHolder:a.account_holder,bankName:a.bank_name,maskedAccountNumber:"•".repeat(Math.max(0,a.account_number.length-4))+a.account_number.slice(-4),ifscCode:a.ifsc_code,accountType:a.account_type,updatedAt:a.updated_at}:null});
-  }catch(err){console.error("Bank account load failed:",err.message);res.status(500).json({error:"Could not load bank details."});}
-});
-router.put("/bank-account", async (req,res)=>{
-  const accountHolder=typeof req.body?.accountHolder==='string'?req.body.accountHolder.trim():'';
-  const bankName=typeof req.body?.bankName==='string'?req.body.bankName.trim():'';
-  const accountNumber=typeof req.body?.accountNumber==='string'?req.body.accountNumber.replace(/\s+/g,''):'';
-  const confirm=typeof req.body?.confirmAccountNumber==='string'?req.body.confirmAccountNumber.replace(/\s+/g,''):'';
-  const ifscCode=typeof req.body?.ifscCode==='string'?req.body.ifscCode.trim().toUpperCase():'';
-  const accountType=req.body?.accountType==='current'?'current':'savings';
-  if(accountHolder.length<2||accountHolder.length>120||!/[A-Za-z]/.test(accountHolder))return res.status(400).json({error:"Enter a valid account holder name."});
-  if(bankName.length<2||bankName.length>120)return res.status(400).json({error:"Enter a valid bank name."});
-  if(!/^[0-9]{6,34}$/.test(accountNumber))return res.status(400).json({error:"Account number must contain 6–34 digits."});
-  if(accountNumber!==confirm)return res.status(400).json({error:"Account numbers do not match."});
-  if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode))return res.status(400).json({error:"Enter a valid 11-character IFSC code."});
-  try{
-    const pending=await getPool().query("SELECT 1 FROM withdrawal_requests WHERE player_id=$1 AND status='pending' LIMIT 1",[req.session.playerId]);
-    if(pending.rowCount)return res.status(409).json({error:"Bank details cannot be changed while a withdrawal request is pending."});
-    const r=await getPool().query(`INSERT INTO player_bank_accounts(player_id,account_holder,bank_name,account_number,ifsc_code,account_type) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(player_id) DO UPDATE SET account_holder=EXCLUDED.account_holder,bank_name=EXCLUDED.bank_name,account_number=EXCLUDED.account_number,ifsc_code=EXCLUDED.ifsc_code,account_type=EXCLUDED.account_type,updated_at=NOW() RETURNING id,account_number,ifsc_code,account_holder,bank_name,account_type`,[req.session.playerId,accountHolder,bankName,accountNumber,ifscCode,accountType]);
-    const a=r.rows[0];res.json({ok:true,bankAccount:{id:String(a.id),accountHolder:a.account_holder,bankName:a.bank_name,maskedAccountNumber:"•".repeat(Math.max(0,a.account_number.length-4))+a.account_number.slice(-4),ifscCode:a.ifsc_code,accountType:a.account_type}});
-  }catch(err){console.error("Bank account save failed:",err.message);res.status(500).json({error:"Could not save bank details."});}
-});
-
-// Withdrawal requests reserve eligible virtual coins; any payout is handled separately by the administrator.
+// Withdrawal is an internal virtual-coin request only. No cash, bank details,
+// payment processing, or external transfer is involved.
 router.get("/withdrawal-summary", async (req,res)=>{
   try {
     const db=getPool();
@@ -172,9 +156,9 @@ router.get("/withdrawal-summary", async (req,res)=>{
 
 router.get("/withdrawals", async (req,res)=>{
   try{
-    const r=await getPool().query(`SELECT id,amount_vc,status,admin_note,created_at,reviewed_at,bank_account_holder,bank_name,bank_account_number,bank_ifsc_code,bank_account_type
+    const r=await getPool().query(`SELECT id,amount_vc,status,admin_note,created_at,reviewed_at
       FROM withdrawal_requests WHERE player_id=$1 ORDER BY created_at DESC LIMIT 50`,[req.session.playerId]);
-    res.json({requests:r.rows.map(x=>({id:String(x.id),amountVC:Number(x.amount_vc),status:x.status,adminNote:x.admin_note,createdAt:x.created_at,reviewedAt:x.reviewed_at,bankAccount:x.bank_account_number?{accountHolder:x.bank_account_holder,bankName:x.bank_name,maskedAccountNumber:"•".repeat(Math.max(0,x.bank_account_number.length-4))+x.bank_account_number.slice(-4),ifscCode:x.bank_ifsc_code}:null}))});
+    res.json({requests:r.rows.map(x=>({id:String(x.id),amountVC:Number(x.amount_vc),status:x.status,adminNote:x.admin_note,createdAt:x.created_at,reviewedAt:x.reviewed_at}))});
   }catch(err){console.error("Withdrawal history failed:",err.message);res.status(500).json({error:"Could not load withdrawal history."});}
 });
 
@@ -185,20 +169,17 @@ router.post("/withdrawals", async (req,res)=>{
   const db=getPool();const client=await db.connect();
   try{
     await client.query("BEGIN");
-    const player=await client.query("SELECT balance_vc,phone_number FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
+    const player=await client.query("SELECT balance_vc FROM players WHERE id=$1 FOR UPDATE",[req.session.playerId]);
     if(!player.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Player account was not found."});}
     const eligible=await client.query(`SELECT id,remaining_vc FROM wallet_sources
       WHERE player_id=$1 AND remaining_vc>0 AND wagering_completed_vc>=wagering_required_vc
       ORDER BY created_at,id FOR UPDATE`,[req.session.playerId]);
     const available=eligible.rows.reduce((n,x)=>n+Number(x.remaining_vc),0);
     if(amount>available){await client.query("ROLLBACK");return res.status(400).json({error:`Only ${available.toLocaleString("en-IN")} VC is currently eligible.`});}
-    const bank=await client.query("SELECT * FROM player_bank_accounts WHERE player_id=$1 FOR UPDATE",[req.session.playerId]);
-    if(!bank.rowCount){await client.query("ROLLBACK");return res.status(400).json({error:"Add your bank account details before submitting a withdrawal request."});}
-    const bankDetails=bank.rows[0];
     const balance=Number(player.rows[0].balance_vc);
     if(amount>balance){await client.query("ROLLBACK");return res.status(400).json({error:"Insufficient wallet balance."});}
-    const created=await client.query(`INSERT INTO withdrawal_requests(player_id,amount_vc,bank_account_id,bank_account_holder,bank_name,bank_account_number,bank_ifsc_code,bank_account_type)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,amount_vc,status,created_at`,[req.session.playerId,amount,bankDetails.id,bankDetails.account_holder,bankDetails.bank_name,bankDetails.account_number,bankDetails.ifsc_code,bankDetails.account_type]);
+    const created=await client.query(`INSERT INTO withdrawal_requests(player_id,amount_vc)
+      VALUES($1,$2) RETURNING id,amount_vc,status,created_at`,[req.session.playerId,amount]);
     const request=created.rows[0];let left=amount;
     for(const lot of eligible.rows){
       if(!left)break;
@@ -212,7 +193,6 @@ router.post("/withdrawals", async (req,res)=>{
     await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,idempotency_key)
       VALUES($1,$2,$3,'virtual_withdrawal_request',$4)`,[req.session.playerId,-amount,balance-amount,`withdrawal-request:${request.id}`]);
     await client.query("COMMIT");
-    sendAdminMail({heading:"New VC withdrawal request",subject:`[Twin-Ring] Withdrawal request #${request.id} · ${amount} VC`,details:{"Request ID":String(request.id),"Player phone":player.rows[0].phone_number||"Unknown","Amount":`${amount} VC`,"Account holder":bankDetails.account_holder,"Bank":bankDetails.bank_name,"Account number":`••••${bankDetails.account_number.slice(-4)}`,"IFSC":bankDetails.ifsc_code,"Status":"Pending admin review"}}).catch(e=>console.error("Withdrawal email notification failed:",e.message));
     res.status(201).json({ok:true,request:{id:String(request.id),amountVC:Number(request.amount_vc),status:request.status,createdAt:request.created_at},balanceVC:balance-amount});
   }catch(err){await client.query("ROLLBACK").catch(()=>{});console.error("Withdrawal request failed:",err.message);res.status(500).json({error:"Could not submit withdrawal request. Please try again."});}
   finally{client.release();}

@@ -99,7 +99,7 @@ function requirePermission(req,res,next){
  else if(p==="/audit-log")needed="audit";
  else if(p==="/password-recovery"||p.startsWith("/password-recovery/"))return requireOwner(req,res,next);
  else if(p.startsWith("/staff"))needed="staff";
- else if(["/deposit-instructions","/referral-settings","/referral-rewards"].includes(p)||p.startsWith("/requests")||p.startsWith("/deposits")||p.startsWith("/withdrawals"))needed="finance";
+ else if(["/deposit-instructions","/referral-settings","/referral-rewards","/payment-methods","/finance-reconciliation"].includes(p)||p.startsWith("/payment-methods/")||p.startsWith("/bank-change-requests")||p.startsWith("/requests")||p.startsWith("/deposits")||p.startsWith("/withdrawals"))needed="finance";
  if(!needed||!Array.isArray(req.adminRecord?.permissions)||!req.adminRecord.permissions.includes(needed))
   return res.status(403).json({error:"You do not have permission to access this section."});
  next();
@@ -356,6 +356,53 @@ router.get('/feedback',async(req,res)=>{const status=['open','reviewing','resolv
 router.patch('/feedback/:id/status',async(req,res)=>{const status=req.body?.status;if(!/^\d+$/.test(String(req.params.id))||!['open','reviewing','resolved','closed'].includes(status))return res.status(400).json({error:'Choose a valid feedback status.'});try{const r=await getPool().query('UPDATE player_feedback SET status=$1,updated_at=NOW() WHERE id=$2 RETURNING id,status,player_id',[status,req.params.id]);if(!r.rowCount)return res.status(404).json({error:'Feedback item not found.'});await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details) VALUES($1,$2,'player_feedback_status_changed',$3,$4::jsonb)",[req.adminRecord.id,req.adminRecord.username,r.rows[0].player_id,JSON.stringify({feedbackId:String(r.rows[0].id),status})]);res.json({ok:true,status});}catch(e){res.status(500).json({error:'Could not update feedback status.'});}});
 router.post('/feedback/:id/notes',async(req,res)=>{const note=typeof req.body?.note==='string'?req.body.note.trim():'';if(!/^\d+$/.test(String(req.params.id))||note.length<1||note.length>2000)return res.status(400).json({error:'Enter an internal note of 1–2,000 characters.'});try{const exists=await getPool().query('SELECT player_id FROM player_feedback WHERE id=$1',[req.params.id]);if(!exists.rowCount)return res.status(404).json({error:'Feedback item not found.'});const r=await getPool().query('INSERT INTO player_feedback_notes(feedback_id,admin_id,admin_username,note) VALUES($1,$2,$3,$4) RETURNING id,admin_username,note,created_at',[req.params.id,req.adminRecord.id,req.adminRecord.username,note]);res.status(201).json({ok:true,note:{...r.rows[0],id:String(r.rows[0].id)}});}catch(e){res.status(500).json({error:'Could not save internal note.'});}});
 router.get('/feedback/:id/notes',async(req,res)=>{if(!/^\d+$/.test(String(req.params.id)))return res.status(400).json({error:'Invalid feedback ID.'});try{const r=await getPool().query('SELECT id,admin_username,note,created_at FROM player_feedback_notes WHERE feedback_id=$1 ORDER BY created_at DESC LIMIT 100',[req.params.id]);res.json({notes:r.rows.map(x=>({...x,id:String(x.id)}))});}catch(e){res.status(500).json({error:'Could not load internal notes.'});}});
+// Finance Centre parity: QR payment methods, bank-change review and read-only reconciliation.
+router.get('/payment-methods', async (_req,res)=>{
+ try{const r=await getPool().query('SELECT id,label,image_mime,is_active,created_at,updated_at FROM payment_methods ORDER BY created_at DESC LIMIT 50');res.json({methods:r.rows.map(x=>({...x,id:String(x.id)}))});}
+ catch(e){console.error('Payment methods load failed:',e.message);res.status(500).json({error:'Could not load payment methods.'});}
+});
+router.get('/payment-methods/:id/image', async (req,res)=>{
+ if(!/^\d+$/.test(req.params.id))return res.status(400).end();
+ try{const r=await getPool().query('SELECT image_mime,image_data FROM payment_methods WHERE id=$1',[req.params.id]);if(!r.rowCount)return res.status(404).end();res.set({'Content-Type':r.rows[0].image_mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).send(r.rows[0].image_data);}
+ catch(e){res.status(500).end();}
+});
+router.post('/payment-methods', async (req,res)=>{
+ const label=typeof req.body?.label==='string'?req.body.label.trim().slice(0,80):'';
+ const data=typeof req.body?.image==='string'?req.body.image:'';
+ const m=data.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+ if(!label||!m)return res.status(400).json({error:'Provide a label and a JPG, PNG or WebP QR image.'});
+ const bytes=Buffer.from(m[2],'base64');
+ if(!bytes.length||bytes.length>1024*1024)return res.status(400).json({error:'QR image must be 1 MB or smaller.'});
+ const valid=m[1]==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:m[1]==='image/png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):bytes.length>12&&bytes.toString('ascii',8,12)==='WEBP';
+ if(!valid)return res.status(400).json({error:'Image contents do not match the declared image type.'});
+ try{const r=await getPool().query('INSERT INTO payment_methods(label,image_mime,image_data,created_by_admin_id) VALUES($1,$2,$3,$4) RETURNING id,label,is_active,created_at',[label,m[1],bytes,req.adminRecord.id]);await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,'payment_method_created',$3::jsonb)",[req.adminRecord.id,req.adminRecord.username,JSON.stringify({paymentMethodId:String(r.rows[0].id),label})]);res.status(201).json({ok:true,method:{...r.rows[0],id:String(r.rows[0].id)}});}
+ catch(e){console.error('Payment method create failed:',e.message);res.status(500).json({error:'Could not save the QR image.'});}
+});
+router.patch('/payment-methods/:id/active', async (req,res)=>{
+ if(!/^\d+$/.test(req.params.id)||typeof req.body?.active!=='boolean')return res.status(400).json({error:'Choose a valid payment method and active state.'});
+ const client=await getPool().connect();try{await client.query('BEGIN');const r=await client.query('UPDATE payment_methods SET is_active=$1,updated_at=NOW() WHERE id=$2 RETURNING id,label,is_active',[req.body.active,req.params.id]);if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Payment method not found.'});}await client.query('INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,$3,$4::jsonb)',[req.adminRecord.id,req.adminRecord.username,req.body.active?'payment_method_activated':'payment_method_deactivated',JSON.stringify({paymentMethodId:String(r.rows[0].id),label:r.rows[0].label})]);await client.query('COMMIT');res.json({ok:true,method:{...r.rows[0],id:String(r.rows[0].id)}});}catch(e){await client.query('ROLLBACK').catch(()=>{});res.status(500).json({error:'Could not update payment method.'});}finally{client.release();}
+});
+router.get('/bank-change-requests', async (req,res)=>{
+ const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
+ try{const r=await getPool().query(`SELECT b.id,b.player_id,p.phone_number,b.old_holder,b.old_bank_name,b.old_account_masked,b.old_ifsc,b.new_holder,b.new_bank_name,RIGHT(b.new_account_number_encrypted,4) AS account_last4,b.new_ifsc,b.status,b.verification_state,b.admin_note,b.created_at,b.reviewed_at FROM bank_change_requests b JOIN players p ON p.id=b.player_id WHERE ($1='all' OR b.status=$1) ORDER BY b.created_at DESC LIMIT 200`,[status]);res.json({requests:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id)}))});}
+ catch(e){console.error('Bank change queue failed:',e.message);res.status(500).json({error:'Could not load bank change requests.'});}
+});
+router.post('/bank-change-requests/:id/review', async (req,res)=>{
+ const decision=req.body?.decision,note=typeof req.body?.note==='string'?req.body.note.trim().slice(0,250):'';
+ if(!/^\d+$/.test(req.params.id)||!['approve','reject'].includes(decision)||decision==='reject'&&!note)return res.status(400).json({error:'Choose approve or reject; a rejection reason is required.'});
+ const client=await getPool().connect();try{await client.query('BEGIN');const r=await client.query('SELECT * FROM bank_change_requests WHERE id=$1 FOR UPDATE',[req.params.id]);if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Bank change request not found.'});}const row=r.rows[0];if(row.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'Request already reviewed.'});}if(decision==='approve'&&row.verification_state!=='verified'){await client.query('ROLLBACK');return res.status(409).json({error:'Bank details must be verified before approval.'});}await client.query('UPDATE bank_change_requests SET status=$1,admin_note=$2,reviewed_by_admin_id=$3,reviewed_at=NOW() WHERE id=$4',[decision==='approve'?'approved':'rejected',note||null,req.adminRecord.id,row.id]);await client.query('INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details) VALUES($1,$2,$3,$4,$5::jsonb)',[req.adminRecord.id,req.adminRecord.username,`bank_change_${decision}`,row.player_id,JSON.stringify({requestId:String(row.id),verificationState:row.verification_state,note:note||null})]);await client.query('COMMIT');res.json({ok:true,status:decision==='approve'?'approved':'rejected'});}catch(e){await client.query('ROLLBACK').catch(()=>{});console.error('Bank change review failed:',e.message);res.status(500).json({error:'Could not review bank change request.'});}finally{client.release();}
+});
+router.get('/finance-reconciliation', async (_req,res)=>{
+ try{const db=getPool();const [wallet,ledger,deposits,withdrawals,allocations]=await Promise.all([
+  db.query('SELECT COALESCE(SUM(balance_vc),0)::numeric AS total FROM players'),
+  db.query("SELECT COALESCE(SUM(amount_vc),0)::numeric AS net FROM coin_transactions"),
+  db.query("SELECT COALESCE(SUM(amount_vc) FILTER(WHERE status='approved'),0)::numeric AS approved,COUNT(*) FILTER(WHERE status='pending')::int AS pending FROM deposit_requests"),
+  db.query("SELECT COALESCE(SUM(amount_vc) FILTER(WHERE status='approved'),0)::numeric AS approved,COALESCE(SUM(amount_vc) FILTER(WHERE status='pending'),0)::numeric AS pending FROM withdrawal_requests"),
+  db.query('SELECT COALESCE(SUM(remaining_vc),0)::numeric AS sourced FROM wallet_sources')
+ ]);const balance=Number(wallet.rows[0].total),sourced=Number(allocations.rows[0].sourced);res.json({walletBalanceVC:balance,ledgerNetVC:Number(ledger.rows[0].net),sourceRemainingVC:sourced,sourceDifferenceVC:balance-sourced,approvedDepositsVC:Number(deposits.rows[0].approved),pendingDeposits:Number(deposits.rows[0].pending),approvedWithdrawalsVC:Number(withdrawals.rows[0].approved),pendingWithdrawalsVC:Number(withdrawals.rows[0].pending),status:balance===sourced?'balanced':'attention_required',note:'Read-only snapshot. Differences are not auto-corrected.'});}
+ catch(e){console.error('Finance reconciliation failed:',e.message);res.status(500).json({error:'Could not reconcile finance totals.'});}
+});
+
 router.get("/transactions",async(_req,res)=>{
  try{
   const result=await getPool().query(`SELECT ct.id,ct.amount_vc,ct.balance_after_vc,ct.transaction_type,ct.created_at,p.phone_number FROM coin_transactions ct JOIN players p ON p.id=ct.player_id ORDER BY ct.created_at DESC LIMIT 200`);
@@ -416,8 +463,15 @@ router.put('/deposit-instructions', async (req,res)=>{
 router.get('/withdrawals', async (req,res)=>{
  const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
  const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,40):'';
- try{const r=await getPool().query(`SELECT w.id,w.player_id,p.phone_number,w.amount_vc,w.status,w.admin_note,w.created_at,w.reviewed_at,w.bank_account_holder,w.bank_name,w.bank_account_number,w.bank_ifsc_code,w.bank_account_type FROM withdrawal_requests w JOIN players p ON p.id=w.player_id WHERE ($1='all' OR w.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR w.id::text=$2) ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({withdrawals:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}
+ try{const r=await getPool().query(`SELECT w.id,w.player_id,p.phone_number,w.amount_vc,w.status,w.admin_note,w.created_at,w.reviewed_at,w.bank_account_holder,w.bank_name,CASE WHEN w.bank_account_number IS NULL THEN NULL ELSE '••••'||RIGHT(w.bank_account_number,4) END AS bank_account_number,w.bank_ifsc_code,w.bank_account_type,w.payout_status,w.payout_reference FROM withdrawal_requests w JOIN players p ON p.id=w.player_id WHERE ($1='all' OR w.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR w.id::text=$2) ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({withdrawals:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}
  catch(err){console.error('Admin withdrawals load failed:',err.message);res.status(500).json({error:'Could not load withdrawal requests.'});}
+});
+
+router.patch('/withdrawals/:id/payout', async (req,res)=>{
+ const status=req.body?.status,reference=typeof req.body?.reference==='string'?req.body.reference.trim().slice(0,100):'';
+ if(!/^\d+$/.test(req.params.id)||!['paid','failed','not_recorded'].includes(status)||status==='paid'&&!reference)return res.status(400).json({error:'Choose a valid manual payout status; a payout reference is required when marked paid.'});
+ try{const r=await getPool().query("UPDATE withdrawal_requests SET payout_status=$1,payout_reference=$2 WHERE id=$3 AND status='approved' RETURNING id,payout_status,payout_reference",[status,status==='not_recorded'?null:reference,req.params.id]);if(!r.rowCount)return res.status(409).json({error:'Only approved withdrawal requests can have a payout status recorded.'});await getPool().query('INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,details) VALUES($1,$2,$3,$4,$5::jsonb)',[req.adminRecord.id,req.adminRecord.username,'withdrawal_payout_status_updated',r.rows[0].id,JSON.stringify({status,reference:reference||null})]);res.json({ok:true,payoutStatus:r.rows[0].payout_status,payoutReference:r.rows[0].payout_reference});}
+ catch(e){console.error('Manual payout status update failed:',e.message);res.status(500).json({error:'Could not update payout status.'});}
 });
 
 const DEFAULT_REFERRAL_REWARD_SETTINGS={
