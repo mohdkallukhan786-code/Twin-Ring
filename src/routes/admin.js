@@ -2,7 +2,7 @@ const router = require("express").Router();
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const crypto = require("crypto");
-const { getPool, ensurePhase3Schema, ensureReferralSchema } = require("../services/database");
+const { getPool, ensurePhase3Schema, ensureReferralSchema, ensurePasswordRecoverySchema } = require("../services/database");
 const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
 const { ensureWalletAdjustmentSchema, createAdjustment, reverseAdjustment } = require("../services/wallet-adjustments");
 const { ensureWithdrawalSchema } = require("../services/withdrawal-schema");
@@ -17,7 +17,7 @@ function safeEqual(a,b){ if(typeof a!=="string"||typeof b!=="string") return fal
 let adminDepositSchemaPromise;
 async function ensureAdminDepositSchema(){
  if(!adminDepositSchemaPromise){adminDepositSchemaPromise=(async()=>{
-  const db=getPool(); await ensurePhase3Schema(); await ensureWalletAccountingSchema(db); await ensureReferralSchema();
+  const db=getPool(); await ensurePhase3Schema(); await ensureWalletAccountingSchema(db); await ensureReferralSchema(); await ensurePasswordRecoverySchema();
   await db.query(`
    ALTER TABLE administrators ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE;
    ALTER TABLE administrators ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
@@ -97,6 +97,7 @@ function requirePermission(req,res,next){
  else if(p==="/adjustments")needed="finance";
  else if(p==="/system"||p.startsWith("/system-settings"))needed="system";
  else if(p==="/audit-log")needed="audit";
+ else if(p==="/password-recovery"||p.startsWith("/password-recovery/"))return requireOwner(req,res,next);
  else if(p.startsWith("/staff"))needed="staff";
  else if(["/deposit-instructions","/referral-settings","/referral-rewards"].includes(p)||p.startsWith("/requests")||p.startsWith("/deposits")||p.startsWith("/withdrawals"))needed="finance";
  if(!needed||!Array.isArray(req.adminRecord?.permissions)||!req.adminRecord.permissions.includes(needed))
@@ -136,6 +137,25 @@ router.get("/me",async(req,res)=>{
 });
 router.post("/logout",requireAdmin,(req,res)=>req.session.destroy(err=>{if(err)return res.status(500).json({error:"Could not log out."});res.clearCookie("wingo.sid",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax"});res.json({ok:true});}));
 router.use(requireAdmin,requirePermission);
+
+// Password recovery is owner-only until a dedicated security permission is designed.
+router.get('/password-recovery',requireOwner,async(_req,res)=>{
+ try{await getPool().query("UPDATE player_password_recovery_requests SET status='expired',otp_hash=NULL,updated_at=NOW() WHERE status='otp_issued' AND otp_expires_at<=NOW()");const r=await getPool().query(`SELECT r.id,r.player_id,r.status,r.requested_at,r.otp_issued_at,r.otp_expires_at,r.otp_attempts,p.phone_number FROM player_password_recovery_requests r JOIN players p ON p.id=r.player_id WHERE r.status IN ('pending','otp_issued') ORDER BY r.requested_at ASC LIMIT 100`);
+ res.json({requests:r.rows.map(x=>({id:String(x.id),playerId:String(x.player_id),phoneNumber:x.phone_number,status:x.status,requestedAt:x.requested_at,otpIssuedAt:x.otp_issued_at,otpExpiresAt:x.otp_expires_at,attempts:Number(x.otp_attempts)}))});}
+ catch(e){console.error('Recovery queue failed:',e.message);res.status(500).json({error:'Could not load recovery requests.'});}
+});
+router.post('/password-recovery/:id/issue-otp',requireOwner,async(req,res)=>{
+ const id=String(req.params.id);if(!/^\d+$/.test(id))return res.status(400).json({error:'Invalid recovery request.'});
+ const auth=require('./auth'); if(auth.recoverySecret().length<32)return res.status(503).json({error:'Set RECOVERY_OTP_SECRET (at least 32 characters) or a strong SESSION_SECRET before issuing recovery codes.'});
+ const client=await getPool().connect();
+ try{await client.query('BEGIN');const q=await client.query(`SELECT r.id,r.player_id,r.status,p.phone_number FROM player_password_recovery_requests r JOIN players p ON p.id=r.player_id WHERE r.id=$1 FOR UPDATE OF r`,[id]);const r=q.rows[0];if(!r||r.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'This request is no longer pending.'});}
+ const otp=String(crypto.randomInt(0,1000000)).padStart(6,'0');const digest=crypto.createHmac('sha256',auth.recoverySecret()).update(`${id}:${otp}`).digest('hex');
+ await client.query(`UPDATE player_password_recovery_requests SET status='otp_issued',otp_hash=$2,otp_expires_at=NOW()+INTERVAL '10 minutes',otp_attempts=0,otp_issued_at=NOW(),otp_issued_by_admin_id=$3,updated_at=NOW() WHERE id=$1`,[id,digest,req.adminRecord.id]);
+ await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,details) VALUES($1,$2,'recovery_otp_issued',$3,$4,$5::jsonb)`,[req.adminRecord.id,req.adminRecord.username,id,r.player_id,JSON.stringify({delivery:'manual_to_registered_number',phoneMasked:String(r.phone_number).replace(/.(?=.{4})/g,'*'),expiresMinutes:10})]);
+ await client.query('COMMIT');res.set('Cache-Control','no-store');res.json({ok:true,otp,phoneNumber:r.phone_number,expiresInMinutes:10,message:'Copy this code now and manually send it only to the registered number. It will not be shown again.'});
+ }catch(e){try{await client.query('ROLLBACK')}catch{}console.error('OTP issuance failed:',e.message);res.status(500).json({error:'Could not issue recovery code.'});}finally{client.release();}
+});
+
 
 // Owner-only employee management. Employees are separate administrator identities
 // with explicit section permissions; they never inherit owner access.

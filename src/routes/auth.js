@@ -1,5 +1,7 @@
 const router = require("express").Router();
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+const { revokeAccountSessions } = require("../services/session-security");
 const rateLimit = require("express-rate-limit");
 const { getPool, ensureReferralSchema, ensurePasswordRecoverySchema } = require("../services/database");
 
@@ -10,6 +12,8 @@ const recoveryRequestLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "If the number is registered, a recovery request can be submitted. Please try again later." }
 });
+
+const recoveryVerifyLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Too many recovery attempts. Please wait and try again." } });
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -79,6 +83,7 @@ router.post("/password-recovery/request", recoveryRequestLimiter, async (req, re
 
   try {
     const db = getPool();
+    await db.query("UPDATE player_password_recovery_requests SET status='expired',otp_hash=NULL,updated_at=NOW() WHERE status='otp_issued' AND otp_expires_at<=NOW() AND player_id=(SELECT id FROM players WHERE phone_number=$1)",[phone]);
     // The same public response is used for known and unknown numbers.
     const player = await db.query("SELECT id FROM players WHERE phone_number=$1 LIMIT 1", [phone]);
     if (player.rowCount) {
@@ -88,12 +93,48 @@ router.post("/password-recovery/request", recoveryRequestLimiter, async (req, re
          ON CONFLICT (player_id) WHERE status IN ('pending','otp_issued') DO NOTHING`,
         [player.rows[0].id]
       );
+      await db.query(`INSERT INTO player_password_recovery_events(player_id,event_type,source_ip_hash) VALUES($1,'request_submitted',$2)`,[player.rows[0].id,crypto.createHash('sha256').update(String(req.ip||'')).digest('hex')]);
     }
     return res.json({ ok: true, message: genericMessage });
   } catch (err) {
     console.error("Password recovery request could not be recorded:", err.message);
     return res.status(503).json({ error: "Password recovery is temporarily unavailable. Please try again later." });
   }
+});
+
+function recoverySecret() { return process.env.RECOVERY_OTP_SECRET || process.env.SESSION_SECRET || ""; }
+function otpDigest(requestId, otp) { return crypto.createHmac("sha256", recoverySecret()).update(`${requestId}:${otp}`).digest("hex"); }
+router.post("/password-recovery/verify", recoveryVerifyLimiter, async (req, res) => {
+  const phone = normalizePhone(req.body?.phoneNumber), otp = String(req.body?.otp || "").trim();
+  const password = req.body?.newPassword;
+  if (!phone || !/^\d{6}$/.test(otp) || typeof password !== "string" || password.length < 8 || Buffer.byteLength(password,"utf8") > 72)
+    return res.status(400).json({error:"Enter the six-digit code and a password of at least 8 characters (maximum 72 bytes)."});
+  if (recoverySecret().length < 32) return res.status(503).json({error:"Password recovery is not configured. Contact support."});
+  const db=getPool(), client=await db.connect();
+  try {
+    await client.query("BEGIN");
+    const q=await client.query(`SELECT r.id,r.player_id,r.status,r.otp_hash,r.otp_expires_at,r.otp_attempts FROM player_password_recovery_requests r JOIN players p ON p.id=r.player_id WHERE p.phone_number=$1 AND r.status='otp_issued' ORDER BY r.otp_issued_at DESC LIMIT 1 FOR UPDATE OF r`,[phone]);
+    const r=q.rows[0];
+    if(!r || r.status!=='otp_issued' || !r.otp_hash || !r.otp_expires_at || new Date(r.otp_expires_at)<=new Date() || r.otp_attempts>=5){
+      if(r && r.status==='otp_issued' && r.otp_expires_at && new Date(r.otp_expires_at)<=new Date()) await client.query("UPDATE player_password_recovery_requests SET status='expired',otp_hash=NULL,updated_at=NOW() WHERE id=$1",[r.id]);
+      await client.query("COMMIT"); return res.status(400).json({error:"The code is invalid or expired. Request a new recovery code."});
+    }
+    const expected=Buffer.from(r.otp_hash,'hex'), actual=Buffer.from(otpDigest(r.id,otp),'hex');
+    if(expected.length!==actual.length || !crypto.timingSafeEqual(expected,actual)){
+      const attempts=Number(r.otp_attempts)+1;
+      await client.query("UPDATE player_password_recovery_requests SET otp_attempts=$2,status=CASE WHEN $2>=5 THEN 'expired' ELSE status END,otp_hash=CASE WHEN $2>=5 THEN NULL ELSE otp_hash END,updated_at=NOW() WHERE id=$1",[r.id,attempts]);
+      await client.query("INSERT INTO player_password_recovery_events(request_id,player_id,event_type) VALUES($1,$2,'otp_rejected')",[r.id,r.player_id]);
+      await client.query("COMMIT"); return res.status(400).json({error:attempts>=5?"Too many incorrect codes. Submit a new recovery request.":`Incorrect code. ${5-attempts} attempt(s) remaining.`});
+    }
+    const hash=await bcrypt.hash(password,12);
+    await client.query("UPDATE players SET password_hash=$1,updated_at=NOW() WHERE id=$2",[hash,r.player_id]);
+    await client.query("UPDATE player_password_recovery_requests SET status='completed',otp_hash=NULL,otp_expires_at=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1",[r.id]);
+    await client.query("INSERT INTO player_password_recovery_events(request_id,player_id,event_type) VALUES($1,$2,'password_reset')",[r.id,r.player_id]);
+    await client.query("COMMIT");
+    await revokeAccountSessions('playerId',r.player_id);
+    return res.json({ok:true,message:"Password reset successfully. Please sign in again."});
+  } catch(e){try{await client.query("ROLLBACK")}catch{} console.error("Password recovery verification failed:",e.message);return res.status(500).json({error:"Could not reset password. Please try again."});}
+  finally{client.release();}
 });
 
 router.post("/register", authLimiter, async (req, res) => {
@@ -242,3 +283,5 @@ router.post("/logout", (req, res) => {
 });
 
 module.exports = router;
+module.exports.otpDigest = otpDigest;
+module.exports.recoverySecret = recoverySecret;
