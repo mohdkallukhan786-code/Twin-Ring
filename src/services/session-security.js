@@ -1,6 +1,6 @@
 const { getPool } = require('./database');
 
-const SESSION_FIELDS = new Set(['adminId', 'agentId']);
+const SESSION_FIELDS = new Set(['adminId', 'agentId', 'playerId']);
 
 async function revokeAccountSessions(field, accountId) {
   if (!SESSION_FIELDS.has(field) || !/^\d+$/.test(String(accountId))) {

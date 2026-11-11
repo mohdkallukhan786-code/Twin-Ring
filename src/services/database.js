@@ -35,6 +35,11 @@ async function ensureAuthSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS account_status VARCHAR(12) NOT NULL DEFAULT 'active';
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS status_updated_at TIMESTAMPTZ;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS status_updated_by_admin_id BIGINT;
+      UPDATE players SET account_status='active' WHERE account_status IS NULL;
+      CREATE INDEX IF NOT EXISTS players_account_status_created_idx ON players(account_status,created_at DESC);
     `).catch(err => {
       authSchemaPromise = null;
       throw err;
