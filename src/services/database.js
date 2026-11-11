@@ -170,6 +170,32 @@ async function ensureReferralSchema() {
   await referralSchemaPromise;
 }
 
+let passwordRecoverySchemaPromise;
+async function ensurePasswordRecoverySchema() {
+  const db = getPool();
+  if (!db) throw new Error("DATABASE_URL is not configured");
+  if (!passwordRecoverySchemaPromise) {
+    passwordRecoverySchemaPromise = (async () => {
+      await ensureAuthSchema();
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS player_password_recovery_requests (
+          id BIGSERIAL PRIMARY KEY,
+          player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+          status VARCHAR(16) NOT NULL DEFAULT 'pending'
+            CHECK (status IN ('pending','otp_issued','completed','expired','rejected')),
+          requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS player_password_recovery_one_open_uq
+          ON player_password_recovery_requests(player_id) WHERE status IN ('pending','otp_issued');
+        CREATE INDEX IF NOT EXISTS player_password_recovery_queue_idx
+          ON player_password_recovery_requests(status, requested_at DESC);
+      `);
+    })().catch(err => { passwordRecoverySchemaPromise = null; throw err; });
+  }
+  await passwordRecoverySchemaPromise;
+}
+
 async function getDatabaseStatus() {
   const db = getPool();
   if (!db) return { configured: false, connected: false };
@@ -181,4 +207,4 @@ async function getDatabaseStatus() {
   }
 }
 
-module.exports = { getPool, getDatabaseStatus, ensureAuthSchema, ensurePhase3Schema, ensureReferralSchema };
+module.exports = { getPool, getDatabaseStatus, ensureAuthSchema, ensurePhase3Schema, ensureReferralSchema, ensurePasswordRecoverySchema };
