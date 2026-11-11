@@ -4,6 +4,7 @@ const rateLimit = require("express-rate-limit");
 const crypto = require("crypto");
 const { getPool, ensurePhase3Schema, ensureReferralSchema } = require("../services/database");
 const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
+const { ensureWalletAdjustmentSchema, createAdjustment, reverseAdjustment } = require("../services/wallet-adjustments");
 const { ensureWithdrawalSchema } = require("../services/withdrawal-schema");
 const { sendAdminMail } = require("../services/mailer");
 const { ensureAgentSchema } = require("../services/agent-management");
@@ -39,6 +40,7 @@ async function ensureAdminDepositSchema(){
   INSERT INTO app_settings(setting_key,setting_value) VALUES('deposit_instructions',to_jsonb('Please follow the deposit instructions provided by the administrator. Deposits are manually verified.'::text)) ON CONFLICT(setting_key) DO NOTHING;`);
   await ensureWithdrawalSchema(db);
   await ensurePlayerCentreSchema();
+  await ensureWalletAdjustmentSchema(db);
  })().catch(err=>{adminDepositSchemaPromise=null;throw err;});}
  await adminDepositSchemaPromise;
 }
@@ -86,8 +88,13 @@ function requirePermission(req,res,next){
  let needed=null;
  if(p==="/overview")needed="overview";
  else if(p==="/game-status")needed="game";
+ else if(/^\/players\/\d+\/adjustments(?:\/|$)/.test(p)) {
+  if(req.adminRecord?.is_owner===true||req.adminRecord?.permissions?.includes("finance"))return next();
+  return res.status(403).json({error:"Finance permission is required for wallet adjustments."});
+ }
  else if(p==="/players"||p.startsWith("/players/")||p.startsWith("/feedback"))needed="players";
  else if(p==="/transactions")needed="reports";
+ else if(p==="/adjustments")needed="finance";
  else if(p==="/system"||p.startsWith("/system-settings"))needed="system";
  else if(p==="/audit-log")needed="audit";
  else if(p.startsWith("/staff"))needed="staff";
@@ -234,6 +241,55 @@ router.patch('/players/:id/status', async (req,res)=>{
  }catch(err){try{await client.query('ROLLBACK')}catch{}console.error('Player status update failed:',err.message);res.status(500).json({error:'Could not update player status.'});}
  finally{client.release();}
 });
+
+// Financial adjustments are isolated from profile editing and use a dedicated transactional service.
+router.get('/adjustments', async (req,res)=>{
+ const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,40):'';
+ try{
+  const r=await getPool().query(`SELECT a.id,a.player_id,p.phone_number,a.adjustment_type,a.amount_vc,a.source_type,a.wagering_multiplier,a.reason,a.reference,a.reversal_of,a.reversed_at,a.created_at,ad.username AS admin_username
+   FROM wallet_admin_adjustments a JOIN players p ON p.id=a.player_id LEFT JOIN administrators ad ON ad.id=a.admin_id
+   WHERE ($1='' OR p.phone_number ILIKE $2 OR p.id::text=$1 OR a.id::text=$1)
+   ORDER BY a.created_at DESC LIMIT 200`,[search,`%${search}%`]);
+  res.json({adjustments:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc),wageringMultiplier:x.wagering_multiplier==null?null:Number(x.wagering_multiplier)}))});
+ }catch(e){console.error('Finance adjustment history failed:',e.message);res.status(500).json({error:'Could not load wallet adjustment records.'});}
+});
+router.get('/players/:id/adjustments', async (req,res)=>{
+ const id=String(req.params.id||'');
+ if(!/^\d+$/.test(id))return res.status(400).json({error:'Invalid player ID.'});
+ try{
+  const r=await getPool().query(`SELECT a.id,a.adjustment_type,a.amount_vc,a.source_type,a.wagering_multiplier,a.reason,a.reference,a.reversal_of,a.reversed_at,a.created_at,ad.username AS admin_username
+   FROM wallet_admin_adjustments a LEFT JOIN administrators ad ON ad.id=a.admin_id
+   WHERE a.player_id=$1 ORDER BY a.created_at DESC LIMIT 100`,[id]);
+  res.json({adjustments:r.rows.map(x=>({...x,id:String(x.id),amountVC:Number(x.amount_vc),wageringMultiplier:x.wagering_multiplier==null?null:Number(x.wagering_multiplier),reversalOf:x.reversal_of==null?null:String(x.reversal_of)}))});
+ }catch(e){console.error('Wallet adjustment history failed:',e.message);res.status(500).json({error:'Could not load adjustment history.'});}
+});
+router.post('/players/:id/adjustments', async (req,res)=>{
+ const id=String(req.params.id||'');
+ if(!/^\d+$/.test(id))return res.status(400).json({error:'Invalid player ID.'});
+ const client=await getPool().connect();
+ try{
+  await client.query('BEGIN');
+  const result=await createAdjustment(client,{...req.body,playerId:id,adminId:req.adminRecord.id});
+  await client.query('COMMIT');
+  res.status(result.duplicate?200:201).json({ok:true,...result,message:result.duplicate?'This request was already processed.':'Wallet adjustment recorded successfully.'});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});const status=/required|valid|whole number|Invalid|Choose|Amount|reason|reference|multiplier/i.test(e.message)?400:/not found/i.test(e.message)?404:/already used|Insufficient|spent|reversed|cannot be restored/i.test(e.message)?409:500;console.error('Wallet adjustment failed:',e.message);res.status(status).json({error:status===500?'Could not complete the wallet adjustment. No changes were committed.':e.message});}
+ finally{client.release();}
+});
+router.post('/players/:id/adjustments/:adjustmentId/reverse', async (req,res)=>{
+ const id=String(req.params.id||''), adjustmentId=String(req.params.adjustmentId||'');
+ if(!/^\d+$/.test(id)||!/^\d+$/.test(adjustmentId))return res.status(400).json({error:'Invalid player or adjustment ID.'});
+ const client=await getPool().connect();
+ try{
+  await client.query('BEGIN');
+  const belongs=await client.query('SELECT id FROM wallet_admin_adjustments WHERE id=$1 AND player_id=$2',[adjustmentId,id]);
+  if(!belongs.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Adjustment not found for this player.'});}
+  const result=await reverseAdjustment(client,{...req.body,adjustmentId,adminId:req.adminRecord.id});
+  await client.query('COMMIT');
+  res.status(result.duplicate?200:201).json({ok:true,...result,message:result.duplicate?'This reversal was already processed.':'Adjustment reversed and recorded in the ledger.'});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});const status=/required|valid|Invalid/i.test(e.message)?400:/not found/i.test(e.message)?404:/already|spent|Insufficient|cannot be restored/i.test(e.message)?409:500;console.error('Wallet adjustment reversal failed:',e.message);res.status(status).json({error:status===500?'Could not reverse the adjustment. No changes were committed.':e.message});}
+ finally{client.release();}
+});
+
 router.get("/players/:id",async(req,res)=>{
  const id=String(req.params.id||'');
  if(!/^\d+$/.test(id))return res.status(400).json({error:"Invalid player ID."});
