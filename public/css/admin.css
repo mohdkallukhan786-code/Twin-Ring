@@ -54,3 +54,18 @@ button:active{transform:translateY(1px)}
 
 /* Phase 12: agent activity reports */
 .agent-report-panel{margin-bottom:18px}.agent-report-filters{flex-wrap:wrap}.agent-report-filters label{flex:1 1 150px;min-width:130px}.agent-report-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 16px}.agent-report-stat{min-width:0;padding:13px;border:1px solid var(--line);border-radius:10px;background:#151820}.agent-report-stat span{display:block;color:var(--muted);font-size:10px;line-height:1.4}.agent-report-stat strong{display:block;margin-top:6px;color:var(--gold2);font-size:17px;overflow-wrap:anywhere}.agent-report-panel .table-wrap{border:1px solid var(--line);border-radius:9px}@media(max-width:760px){.agent-report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.agent-report-filters label{flex:1 1 100%}}
+
+/* Player Centre profile workspace */
+.player-profile-card{width:min(1100px,96vw);max-height:90vh;overflow:auto}
+.player-profile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.player-profile-stat{background:#111923;border:1px solid #283545;border-radius:12px;padding:12px}
+.player-profile-stat span{display:block;color:#9eacbd;font-size:12px}
+.player-profile-stat strong{display:block;margin-top:6px;font-size:19px}
+.player-profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.player-profile-block{border:1px solid #283545;border-radius:12px;padding:14px;min-width:0}
+.player-profile-block h4{margin:0 0 10px}
+.player-profile-block p{margin:6px 0;color:#cbd5e1}
+.player-profile-table{width:100%;border-collapse:collapse;font-size:12px}
+.player-profile-table th,.player-profile-table td{text-align:left;padding:8px;border-bottom:1px solid #263242;white-space:nowrap}
+.player-profile-table-wrap{overflow:auto}
+@media(max-width:760px){.player-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player-profile-columns{grid-template-columns:1fr}.player-profile-card{width:96vw;padding:14px}}
