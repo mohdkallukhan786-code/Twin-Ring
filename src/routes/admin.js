@@ -4,6 +4,8 @@ const rateLimit = require("express-rate-limit");
 const crypto = require("crypto");
 const { getPool, ensurePhase3Schema, ensureReferralSchema } = require("../services/database");
 const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
+const { ensureWithdrawalSchema } = require("../services/withdrawal-schema");
+const { sendAdminMail } = require("../services/mailer");
 const { ensureAgentSchema } = require("../services/agent-management");
 const { getAgentReport } = require("../services/agent-reports");
 const { notifyAgent } = require("../services/agent-notifications");
@@ -35,6 +37,7 @@ async function ensureAdminDepositSchema(){
   CREATE INDEX IF NOT EXISTS deposit_requests_status_created_idx ON deposit_requests(status,created_at DESC);
   CREATE INDEX IF NOT EXISTS deposit_requests_player_created_idx ON deposit_requests(player_id,created_at DESC);
   INSERT INTO app_settings(setting_key,setting_value) VALUES('deposit_instructions',to_jsonb('Please follow the deposit instructions provided by the administrator. Deposits are manually verified.'::text)) ON CONFLICT(setting_key) DO NOTHING;`);
+  await ensureWithdrawalSchema(db);
  })().catch(err=>{adminDepositSchemaPromise=null;throw err;});}
  await adminDepositSchemaPromise;
 }
@@ -248,7 +251,7 @@ router.put('/deposit-instructions', async (req,res)=>{
 router.get('/withdrawals', async (req,res)=>{
  const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
  const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,40):'';
- try{const r=await getPool().query(`SELECT w.id,w.player_id,p.phone_number,w.amount_vc,w.status,w.admin_note,w.created_at,w.reviewed_at FROM withdrawal_requests w JOIN players p ON p.id=w.player_id WHERE ($1='all' OR w.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR w.id::text=$2) ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({withdrawals:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}
+ try{const r=await getPool().query(`SELECT w.id,w.player_id,p.phone_number,w.amount_vc,w.status,w.admin_note,w.created_at,w.reviewed_at,w.bank_account_holder,w.bank_name,w.bank_account_number,w.bank_ifsc_code,w.bank_account_type FROM withdrawal_requests w JOIN players p ON p.id=w.player_id WHERE ($1='all' OR w.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR w.id::text=$2) ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({withdrawals:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}
  catch(err){console.error('Admin withdrawals load failed:',err.message);res.status(500).json({error:'Could not load withdrawal requests.'});}
 });
 
@@ -293,6 +296,7 @@ router.post('/withdrawals/:id/review', async (req,res)=>{
   await client.query('UPDATE withdrawal_requests SET status=$1,admin_note=$2,reviewed_at=NOW() WHERE id=$3',[status,note||null,row.id]);
   await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,amount_vc,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)`,[req.session.adminId,req.session.adminUsername||'Administrator',`withdrawal_${status}`,row.id,row.player_id,row.amount_vc,JSON.stringify({note:note||null,refundedVC:decision==='reject'?Number(row.amount_vc):0})]);
   await client.query('COMMIT');
+  sendAdminMail({heading:`Withdrawal ${status}`,subject:`[Twin-Ring] Withdrawal #${row.id} ${status}`,details:{'Request ID':String(row.id),'Player ID':String(row.player_id),'Amount':`${row.amount_vc} VC`,'Status':status,'Bank account holder':row.bank_account_holder||'Not captured','Bank':row.bank_name||'Not captured','Account number':row.bank_account_number?`••••${row.bank_account_number.slice(-4)}`:'Not captured','IFSC':row.bank_ifsc_code||'Not captured','Admin note':note||'None','Refunded VC':decision==='reject'?String(row.amount_vc):'0'}}).catch(e=>console.error('Withdrawal review email failed:',e.message));
   res.json({ok:true,status,balanceVC:balanceAfter,message:decision==='approve'?'Withdrawal approved.':'Withdrawal rejected and the full amount was refunded to the original wallet sources.'});
  }catch(err){await client.query('ROLLBACK').catch(()=>{});console.error('Withdrawal review failed:',err.message);res.status(500).json({error:'Could not review withdrawal. No changes were committed.'});}
  finally{client.release();}
