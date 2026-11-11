@@ -183,13 +183,23 @@ async function ensurePasswordRecoverySchema() {
           player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
           status VARCHAR(16) NOT NULL DEFAULT 'pending'
             CHECK (status IN ('pending','otp_issued','completed','expired','rejected')),
-          requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          otp_hash CHAR(64), otp_expires_at TIMESTAMPTZ, otp_attempts SMALLINT NOT NULL DEFAULT 0,
+          otp_issued_at TIMESTAMPTZ, otp_issued_by_admin_id BIGINT REFERENCES administrators(id),
+          completed_at TIMESTAMPTZ, requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
         CREATE UNIQUE INDEX IF NOT EXISTS player_password_recovery_one_open_uq
           ON player_password_recovery_requests(player_id) WHERE status IN ('pending','otp_issued');
+        ALTER TABLE player_password_recovery_requests ADD COLUMN IF NOT EXISTS otp_hash CHAR(64);
+        ALTER TABLE player_password_recovery_requests ADD COLUMN IF NOT EXISTS otp_expires_at TIMESTAMPTZ;
+        ALTER TABLE player_password_recovery_requests ADD COLUMN IF NOT EXISTS otp_attempts SMALLINT NOT NULL DEFAULT 0;
+        ALTER TABLE player_password_recovery_requests ADD COLUMN IF NOT EXISTS otp_issued_at TIMESTAMPTZ;
+        ALTER TABLE player_password_recovery_requests ADD COLUMN IF NOT EXISTS otp_issued_by_admin_id BIGINT REFERENCES administrators(id);
+        ALTER TABLE player_password_recovery_requests ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
         CREATE INDEX IF NOT EXISTS player_password_recovery_queue_idx
           ON player_password_recovery_requests(status, requested_at DESC);
+        CREATE TABLE IF NOT EXISTS player_password_recovery_events (id BIGSERIAL PRIMARY KEY, request_id BIGINT REFERENCES player_password_recovery_requests(id) ON DELETE SET NULL, player_id BIGINT REFERENCES players(id) ON DELETE SET NULL, event_type VARCHAR(32) NOT NULL, source_ip_hash CHAR(64), details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        CREATE INDEX IF NOT EXISTS player_password_recovery_events_created_idx ON player_password_recovery_events(created_at DESC);
       `);
     })().catch(err => { passwordRecoverySchemaPromise = null; throw err; });
   }
