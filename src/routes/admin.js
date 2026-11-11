@@ -62,7 +62,7 @@ function requirePermission(req,res,next){
  let needed=null;
  if(p==="/overview")needed="overview";
  else if(p==="/game-status")needed="game";
- else if(p==="/players")needed="players";
+ else if(p==="/players"||p.startsWith("/players/"))needed="players";
  else if(p==="/transactions")needed="reports";
  else if(p==="/system"||p.startsWith("/system-settings"))needed="system";
  else if(p==="/audit-log")needed="audit";
@@ -187,9 +187,39 @@ router.delete('/agents/:id/players/:playerId',requireOwner,async(req,res)=>{cons
 router.get("/players",async(req,res)=>{
  const search=typeof req.query.search==="string"?req.query.search.trim().slice(0,40):"";
  try{
-  const result=await getPool().query(`SELECT id,phone_number,balance_vc,created_at FROM players WHERE ($1='' OR phone_number ILIKE $2) ORDER BY created_at DESC LIMIT 200`,[search,`%${search}%`]);
+  const result=await getPool().query(`SELECT id,phone_number,balance_vc,created_at FROM players WHERE ($1='' OR phone_number ILIKE $2 OR id::text=$1) ORDER BY created_at DESC LIMIT 200`,[search,`%${search}%`]);
   res.json({players:result.rows.map(p=>({id:String(p.id),phoneNumber:p.phone_number,balanceVC:Number(p.balance_vc),createdAt:p.created_at}))});
  }catch(err){console.error("Admin player list failed:",err.message);res.status(500).json({error:"Could not load player accounts."});}
+});
+router.get("/players/:id",async(req,res)=>{
+ const id=String(req.params.id||'');
+ if(!/^\d+$/.test(id))return res.status(400).json({error:"Invalid player ID."});
+ try{
+  const db=getPool();
+  await ensureAgentSchema();
+  const player=await db.query(`SELECT p.id,p.phone_number,p.balance_vc,p.created_at,p.updated_at,p.referral_code,p.referred_by_player_id,ref.phone_number AS referred_by_phone
+    FROM players p LEFT JOIN players ref ON ref.id=p.referred_by_player_id WHERE p.id=$1`,[id]);
+  if(!player.rowCount)return res.status(404).json({error:"Player not found."});
+  const [betStats,recentBets,transactions,deposits,withdrawals,referrals,agent]=await Promise.all([
+   db.query(`SELECT COUNT(*)::int AS total_bets,COUNT(*) FILTER(WHERE status='won')::int AS wins,COUNT(*) FILTER(WHERE status='lost')::int AS losses,COUNT(*) FILTER(WHERE status='accepted')::int AS pending_bets,COALESCE(SUM(stake_vc),0)::text AS total_stake_vc,COALESCE(SUM(stake_vc) FILTER(WHERE status IN('won','lost')),0)::text AS settled_stake_vc,COALESCE(SUM(credited_return_vc),0)::text AS total_return_vc FROM bets WHERE player_id=$1`,[id]),
+   db.query(`SELECT b.id,b.bet_type,b.selection,b.stake_vc,b.credited_return_vc,b.status,b.created_at,r.period_id,r.mode_seconds FROM bets b JOIN game_rounds r ON r.id=b.round_id WHERE b.player_id=$1 ORDER BY b.created_at DESC LIMIT 20`,[id]),
+   db.query(`SELECT id,amount_vc,balance_after_vc,transaction_type,created_at FROM coin_transactions WHERE player_id=$1 ORDER BY created_at DESC LIMIT 20`,[id]),
+   db.query(`SELECT id,amount_vc,status,utr,admin_note,created_at,reviewed_at FROM deposit_requests WHERE player_id=$1 ORDER BY created_at DESC LIMIT 20`,[id]),
+   db.query(`SELECT id,amount_vc,status,admin_note,created_at,reviewed_at,bank_name,bank_account_holder,bank_account_number,bank_ifsc_code FROM withdrawal_requests WHERE player_id=$1 ORDER BY created_at DESC LIMIT 20`,[id]),
+   db.query(`SELECT COUNT(*)::int AS referred_players,COUNT(*) FILTER(WHERE status IN('qualified','rewarded'))::int AS qualified_referrals FROM player_referrals WHERE referrer_player_id=$1`,[id]),
+   db.query(`SELECT a.id,a.agent_code,a.username,ap.assigned_at FROM agent_player_assignments ap JOIN agent_accounts a ON a.id=ap.agent_id WHERE ap.player_id=$1 LIMIT 1`,[id])
+  ]);
+  const p=player.rows[0],stats=betStats.rows[0];
+  res.json({player:{id:String(p.id),phoneNumber:p.phone_number,balanceVC:Number(p.balance_vc),createdAt:p.created_at,updatedAt:p.updated_at,referralCode:p.referral_code||null,referredByPlayerId:p.referred_by_player_id?String(p.referred_by_player_id):null,referredByPhone:p.referred_by_phone||null},
+   betting:{totalBets:Number(stats.total_bets),wins:Number(stats.wins),losses:Number(stats.losses),pendingBets:Number(stats.pending_bets),totalStakeVC:Number(stats.total_stake_vc),settledStakeVC:Number(stats.settled_stake_vc),totalReturnVC:Number(stats.total_return_vc)},
+   recentBets:recentBets.rows.map(x=>({...x,id:String(x.id),stakeVC:Number(x.stake_vc),returnVC:Number(x.credited_return_vc),modeSeconds:Number(x.mode_seconds)})),
+   transactions:transactions.rows.map(x=>({...x,id:String(x.id),amountVC:Number(x.amount_vc),balanceAfterVC:Number(x.balance_after_vc)})),
+   deposits:deposits.rows.map(x=>({...x,id:String(x.id),amountVC:Number(x.amount_vc)})),
+   withdrawals:withdrawals.rows.map(x=>({...x,id:String(x.id),amountVC:Number(x.amount_vc),bankAccountNumber:x.bank_account_number?('••••'+String(x.bank_account_number).slice(-4)):null})),
+   referrals:{referredPlayers:Number(referrals.rows[0]?.referred_players||0),qualifiedReferrals:Number(referrals.rows[0]?.qualified_referrals||0)},
+   agent:agent.rows[0]?{id:String(agent.rows[0].id),code:agent.rows[0].agent_code,username:agent.rows[0].username,assignedAt:agent.rows[0].assigned_at}:null
+  });
+ }catch(err){console.error("Admin player profile failed:",err.message);res.status(500).json({error:"Could not load the player profile and activity."});}
 });
 router.get("/transactions",async(_req,res)=>{
  try{
