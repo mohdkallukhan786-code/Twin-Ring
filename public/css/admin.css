@@ -69,3 +69,12 @@ button:active{transform:translateY(1px)}
 .player-profile-table th,.player-profile-table td{text-align:left;padding:8px;border-bottom:1px solid #263242;white-space:nowrap}
 .player-profile-table-wrap{overflow:auto}
 @media(max-width:760px){.player-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player-profile-columns{grid-template-columns:1fr}.player-profile-card{width:96vw;padding:14px}}
+
+/* Phase 2 wallet-adjustment workspace; isolated from existing profile and finance layouts. */
+.wallet-adjustment-panel{margin:18px 0;border:1px solid rgba(210,170,90,.28)}
+.wallet-adjustment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.wallet-adjustment-form label{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wallet-adjustment-form label:has(textarea){grid-column:1/-1}
+.wallet-adjustment-form input,.wallet-adjustment-form select,.wallet-adjustment-form textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid #303847;border-radius:9px;background:#11151d;color:#fff}
+.wallet-adjustment-form button,.wallet-adjustment-form #walletAdjustmentStatus{grid-column:1/-1}
+@media(max-width:640px){.wallet-adjustment-form{grid-template-columns:1fr}.wallet-adjustment-form label:has(textarea){grid-column:auto}}
