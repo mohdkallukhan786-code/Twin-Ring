@@ -124,12 +124,13 @@ router.post("/login", authLimiter, async (req, res) => {
   }
   try {
     const result = await getPool().query(
-      "SELECT id, phone_number, password_hash, balance_vc, created_at FROM players WHERE phone_number = $1",
+      "SELECT id, phone_number, password_hash, balance_vc, created_at, account_status FROM players WHERE phone_number = $1",
       [phone]
     );
     const player = result.rows[0];
     const valid = player ? await bcrypt.compare(password, player.password_hash) : false;
     if (!valid) return res.status(401).json({ error: "Phone number or password is incorrect." });
+    if (player.account_status && player.account_status !== "active") return res.status(403).json({ error: "This account is blocked. Please contact support." });
     req.session.regenerate(err => {
       if (err) return res.status(500).json({ error: "Could not start your session. Please try again." });
       req.session.playerId = String(player.id);

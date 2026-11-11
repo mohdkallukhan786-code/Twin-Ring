@@ -38,8 +38,32 @@ async function ensureAdminDepositSchema(){
   CREATE INDEX IF NOT EXISTS deposit_requests_player_created_idx ON deposit_requests(player_id,created_at DESC);
   INSERT INTO app_settings(setting_key,setting_value) VALUES('deposit_instructions',to_jsonb('Please follow the deposit instructions provided by the administrator. Deposits are manually verified.'::text)) ON CONFLICT(setting_key) DO NOTHING;`);
   await ensureWithdrawalSchema(db);
+  await ensurePlayerCentreSchema();
  })().catch(err=>{adminDepositSchemaPromise=null;throw err;});}
  await adminDepositSchemaPromise;
+}
+let playerCentreSchemaPromise;
+async function ensurePlayerCentreSchema(){
+ if(!playerCentreSchemaPromise){playerCentreSchemaPromise=(async()=>{const db=getPool();await db.query(`
+ CREATE TABLE IF NOT EXISTS player_admin_notes(
+  id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id),
+  admin_id BIGINT REFERENCES administrators(id), admin_username VARCHAR(80) NOT NULL,
+  note TEXT NOT NULL CHECK(length(note) BETWEEN 1 AND 2000), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ CREATE INDEX IF NOT EXISTS player_admin_notes_player_created_idx ON player_admin_notes(player_id,created_at DESC);
+ CREATE TABLE IF NOT EXISTS player_feedback(
+  id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id),
+  category VARCHAR(24) NOT NULL DEFAULT 'general' CHECK(category IN('general','bug','payment','account','game','other')),
+  message VARCHAR(2000) NOT NULL CHECK(length(message) BETWEEN 5 AND 2000),
+  status VARCHAR(16) NOT NULL DEFAULT 'open' CHECK(status IN('open','reviewing','resolved','closed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ CREATE INDEX IF NOT EXISTS player_feedback_status_created_idx ON player_feedback(status,created_at DESC);
+ CREATE INDEX IF NOT EXISTS player_feedback_player_created_idx ON player_feedback(player_id,created_at DESC);
+ CREATE TABLE IF NOT EXISTS player_feedback_notes(
+  id BIGSERIAL PRIMARY KEY, feedback_id BIGINT NOT NULL REFERENCES player_feedback(id),
+  admin_id BIGINT REFERENCES administrators(id), admin_username VARCHAR(80) NOT NULL,
+  note TEXT NOT NULL CHECK(length(note) BETWEEN 1 AND 2000), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ CREATE INDEX IF NOT EXISTS player_feedback_notes_feedback_idx ON player_feedback_notes(feedback_id,created_at DESC);
+ `);})().catch(e=>{playerCentreSchemaPromise=null;throw e;});}await playerCentreSchemaPromise;
 }
 function requireDb(req,res,next){ if(!process.env.DATABASE_URL||!getPool()) return res.status(503).json({error:"Database is unavailable."}); ensureAdminDepositSchema().then(next).catch(err=>{console.error("Admin schema error:",err.message);res.status(503).json({error:"Admin service is not ready."});}); }
 async function requireAdmin(req,res,next){
@@ -62,7 +86,7 @@ function requirePermission(req,res,next){
  let needed=null;
  if(p==="/overview")needed="overview";
  else if(p==="/game-status")needed="game";
- else if(p==="/players"||p.startsWith("/players/"))needed="players";
+ else if(p==="/players"||p.startsWith("/players/")||p.startsWith("/feedback"))needed="players";
  else if(p==="/transactions")needed="reports";
  else if(p==="/system"||p.startsWith("/system-settings"))needed="system";
  else if(p==="/audit-log")needed="audit";
@@ -186,10 +210,29 @@ router.post('/agents/:id/assign',requireOwner,async(req,res)=>{const id=req.para
 router.delete('/agents/:id/players/:playerId',requireOwner,async(req,res)=>{const {id,playerId}=req.params;if(!/^\d+$/.test(id)||!/^\d+$/.test(playerId))return res.status(400).json({error:'Invalid assignment.'});try{await ensureAgentSchema();const r=await getPool().query('DELETE FROM agent_player_assignments WHERE agent_id=$1 AND player_id=$2 RETURNING player_id',[id,playerId]);if(!r.rowCount)return res.status(404).json({error:'Assignment not found.'});await notifyAgent(id,'Player unassigned','A player has been removed from your assigned-player list.','assignment',req.adminRecord.id);await auditStaffAction(req,'agent_player_unassigned',id,{playerId});res.json({ok:true});}catch(e){res.status(500).json({error:'Could not remove assignment.'});}});
 router.get("/players",async(req,res)=>{
  const search=typeof req.query.search==="string"?req.query.search.trim().slice(0,40):"";
+ const status=['active','blocked','all'].includes(req.query.status)?req.query.status:'all';
  try{
-  const result=await getPool().query(`SELECT id,phone_number,balance_vc,created_at FROM players WHERE ($1='' OR phone_number ILIKE $2 OR id::text=$1) ORDER BY created_at DESC LIMIT 200`,[search,`%${search}%`]);
-  res.json({players:result.rows.map(p=>({id:String(p.id),phoneNumber:p.phone_number,balanceVC:Number(p.balance_vc),createdAt:p.created_at}))});
+  const result=await getPool().query(`SELECT id,phone_number,balance_vc,created_at,account_status FROM players WHERE ($1='' OR phone_number ILIKE $2 OR id::text=$1) AND ($3='all' OR account_status=$3) ORDER BY created_at DESC LIMIT 200`,[search,`%${search}%`,status]);
+  res.json({players:result.rows.map(p=>({id:String(p.id),phoneNumber:p.phone_number,balanceVC:Number(p.balance_vc),createdAt:p.created_at,status:p.account_status}))});
  }catch(err){console.error("Admin player list failed:",err.message);res.status(500).json({error:"Could not load player accounts."});}
+});
+router.patch('/players/:id/status', async (req,res)=>{
+ const id=String(req.params.id||'');
+ const status=req.body?.status;
+ if(!/^\d+$/.test(id)||!['active','blocked'].includes(status))return res.status(400).json({error:'Choose a valid player and account status.'});
+ const client=await getPool().connect();
+ try{
+  await client.query('BEGIN');
+  const current=await client.query('SELECT id,account_status FROM players WHERE id=$1 FOR UPDATE',[id]);
+  if(!current.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Player not found.'});}
+  if(current.rows[0].account_status===status){await client.query('COMMIT');return res.json({ok:true,status,changed:false,message:`Player is already ${status}.`});}
+  await client.query('UPDATE players SET account_status=$1,status_updated_at=NOW(),status_updated_by_admin_id=$2,updated_at=NOW() WHERE id=$3',[status,req.adminRecord.id,id]);
+  await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details) VALUES($1,$2,$3,$4,$5::jsonb)`,[req.adminRecord.id,req.adminRecord.username,status==='blocked'?'player_blocked':'player_unblocked',id,JSON.stringify({previousStatus:current.rows[0].account_status,newStatus:status})]);
+  await client.query('COMMIT');
+  if(status==='blocked')await revokeAccountSessions('playerId',id);
+  res.json({ok:true,status,changed:true,message:status==='blocked'?'Player blocked and active sessions revoked.':'Player account reactivated.'});
+ }catch(err){try{await client.query('ROLLBACK')}catch{}console.error('Player status update failed:',err.message);res.status(500).json({error:'Could not update player status.'});}
+ finally{client.release();}
 });
 router.get("/players/:id",async(req,res)=>{
  const id=String(req.params.id||'');
@@ -197,7 +240,7 @@ router.get("/players/:id",async(req,res)=>{
  try{
   const db=getPool();
   await ensureAgentSchema();
-  const player=await db.query(`SELECT p.id,p.phone_number,p.balance_vc,p.created_at,p.updated_at,p.referral_code,p.referred_by_player_id,ref.phone_number AS referred_by_phone
+  const player=await db.query(`SELECT p.id,p.phone_number,p.balance_vc,p.created_at,p.updated_at,p.account_status,p.referral_code,p.referred_by_player_id,ref.phone_number AS referred_by_phone
     FROM players p LEFT JOIN players ref ON ref.id=p.referred_by_player_id WHERE p.id=$1`,[id]);
   if(!player.rowCount)return res.status(404).json({error:"Player not found."});
   const [betStats,recentBets,transactions,deposits,withdrawals,referrals,agent]=await Promise.all([
@@ -210,7 +253,7 @@ router.get("/players/:id",async(req,res)=>{
    db.query(`SELECT a.id,a.agent_code,a.username,ap.assigned_at FROM agent_player_assignments ap JOIN agent_accounts a ON a.id=ap.agent_id WHERE ap.player_id=$1 LIMIT 1`,[id])
   ]);
   const p=player.rows[0],stats=betStats.rows[0];
-  res.json({player:{id:String(p.id),phoneNumber:p.phone_number,balanceVC:Number(p.balance_vc),createdAt:p.created_at,updatedAt:p.updated_at,referralCode:p.referral_code||null,referredByPlayerId:p.referred_by_player_id?String(p.referred_by_player_id):null,referredByPhone:p.referred_by_phone||null},
+  res.json({player:{id:String(p.id),phoneNumber:p.phone_number,balanceVC:Number(p.balance_vc),createdAt:p.created_at,updatedAt:p.updated_at,status:p.account_status,referralCode:p.referral_code||null,referredByPlayerId:p.referred_by_player_id?String(p.referred_by_player_id):null,referredByPhone:p.referred_by_phone||null},
    betting:{totalBets:Number(stats.total_bets),wins:Number(stats.wins),losses:Number(stats.losses),pendingBets:Number(stats.pending_bets),totalStakeVC:Number(stats.total_stake_vc),settledStakeVC:Number(stats.settled_stake_vc),totalReturnVC:Number(stats.total_return_vc)},
    recentBets:recentBets.rows.map(x=>({...x,id:String(x.id),stakeVC:Number(x.stake_vc),returnVC:Number(x.credited_return_vc),modeSeconds:Number(x.mode_seconds)})),
    transactions:transactions.rows.map(x=>({...x,id:String(x.id),amountVC:Number(x.amount_vc),balanceAfterVC:Number(x.balance_after_vc)})),
@@ -221,6 +264,22 @@ router.get("/players/:id",async(req,res)=>{
   });
  }catch(err){console.error("Admin player profile failed:",err.message);res.status(500).json({error:"Could not load the player profile and activity."});}
 });
+// Player Centre: controlled profile editing. Only phone number is editable here.
+router.patch('/players/:id/profile',async(req,res)=>{const id=String(req.params.id||'');let phone=typeof req.body?.phoneNumber==='string'?req.body.phoneNumber.trim().replace(/[\s().-]/g,''):'';if(/^\d{10}$/.test(phone))phone='+91'+phone;else if(/^91\d{10}$/.test(phone))phone='+'+phone;if(!/^\+[1-9]\d{7,14}$/.test(phone))return res.status(400).json({error:'Enter a valid international phone number.'});if(!/^\d+$/.test(id))return res.status(400).json({error:'Invalid player ID.'});const c=await getPool().connect();try{await c.query('BEGIN');const old=await c.query('SELECT phone_number FROM players WHERE id=$1 FOR UPDATE',[id]);if(!old.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'Player not found.'});}await c.query('UPDATE players SET phone_number=$1,updated_at=NOW() WHERE id=$2',[phone,id]);await c.query("INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details) VALUES($1,$2,'player_profile_updated',$3,$4::jsonb)",[req.adminRecord.id,req.adminRecord.username,id,JSON.stringify({changedField:'phone_number',previousValue:old.rows[0].phone_number,newValue:phone})]);await c.query('COMMIT');res.json({ok:true,message:'Player phone number updated.'});}catch(e){try{await c.query('ROLLBACK')}catch{}if(e.code==='23505')return res.status(409).json({error:'That phone number is already registered.'});console.error('Admin player edit failed:',e.message);res.status(500).json({error:'Could not update player profile.'});}finally{c.release();}});
+router.get('/players/:id/notes',async(req,res)=>{if(!/^\d+$/.test(String(req.params.id)))return res.status(400).json({error:'Invalid player ID.'});try{const r=await getPool().query('SELECT id,admin_username,note,created_at FROM player_admin_notes WHERE player_id=$1 ORDER BY created_at DESC LIMIT 100',[req.params.id]);res.json({notes:r.rows.map(x=>({...x,id:String(x.id)}))});}catch(e){res.status(500).json({error:'Could not load admin notes.'});}});
+router.post('/players/:id/notes',async(req,res)=>{const note=typeof req.body?.note==='string'?req.body.note.trim():'';if(!/^\d+$/.test(String(req.params.id))||note.length<1||note.length>2000)return res.status(400).json({error:'Enter a note of 1–2,000 characters.'});try{const p=await getPool().query('SELECT 1 FROM players WHERE id=$1',[req.params.id]);if(!p.rowCount)return res.status(404).json({error:'Player not found.'});const r=await getPool().query('INSERT INTO player_admin_notes(player_id,admin_id,admin_username,note) VALUES($1,$2,$3,$4) RETURNING id,admin_username,note,created_at',[req.params.id,req.adminRecord.id,req.adminRecord.username,note]);await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details) VALUES($1,$2,'player_admin_note_added',$3,$4::jsonb)",[req.adminRecord.id,req.adminRecord.username,req.params.id,JSON.stringify({noteId:String(r.rows[0].id)})]);res.status(201).json({ok:true,note:{...r.rows[0],id:String(r.rows[0].id)}});}catch(e){console.error('Player note failed:',e.message);res.status(500).json({error:'Could not save admin note.'});}});
+router.get('/players/:id/activity',async(req,res)=>{if(!/^\d+$/.test(String(req.params.id)))return res.status(400).json({error:'Invalid player ID.'});try{const r=await getPool().query(`SELECT * FROM (
+ SELECT 'bet'::text AS type, id::text AS ref, status::text AS detail, stake_vc::numeric AS amount_vc, created_at FROM bets WHERE player_id=$1
+ UNION ALL SELECT 'wallet'::text,id::text,transaction_type,amount_vc::numeric,created_at FROM coin_transactions WHERE player_id=$1
+ UNION ALL SELECT 'deposit'::text,id::text,status,amount_vc::numeric,created_at FROM deposit_requests WHERE player_id=$1
+ UNION ALL SELECT 'withdrawal'::text,id::text,status,amount_vc::numeric,created_at FROM withdrawal_requests WHERE player_id=$1
+ UNION ALL SELECT 'referral'::text,id::text,status::text,NULL::numeric,created_at FROM player_referrals WHERE referrer_player_id=$1 OR referred_player_id=$1
+ UNION ALL SELECT 'account'::text,id::text,action::text,NULL::numeric,created_at FROM admin_audit_log WHERE player_id=$1
+ ) events ORDER BY created_at DESC LIMIT 150`,[req.params.id]);res.json({activity:r.rows.map(x=>({...x,amountVC:x.amount_vc===null?null:Number(x.amount_vc)}))});}catch(e){console.error('Player activity failed:',e.message);res.status(500).json({error:'Could not load player activity.'});}});
+router.get('/feedback',async(req,res)=>{const status=['open','reviewing','resolved','closed','all'].includes(req.query.status)?req.query.status:'open';try{const r=await getPool().query(`SELECT f.id,f.player_id,p.phone_number,f.category,f.message,f.status,f.created_at,f.updated_at,(SELECT COUNT(*)::int FROM player_feedback_notes n WHERE n.feedback_id=f.id) AS note_count FROM player_feedback f JOIN players p ON p.id=f.player_id WHERE ($1='all' OR f.status=$1) ORDER BY f.created_at DESC LIMIT 200`,[status]);res.json({feedback:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),noteCount:Number(x.note_count)}))});}catch(e){res.status(500).json({error:'Could not load feedback queue.'});}});
+router.patch('/feedback/:id/status',async(req,res)=>{const status=req.body?.status;if(!/^\d+$/.test(String(req.params.id))||!['open','reviewing','resolved','closed'].includes(status))return res.status(400).json({error:'Choose a valid feedback status.'});try{const r=await getPool().query('UPDATE player_feedback SET status=$1,updated_at=NOW() WHERE id=$2 RETURNING id,status,player_id',[status,req.params.id]);if(!r.rowCount)return res.status(404).json({error:'Feedback item not found.'});await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details) VALUES($1,$2,'player_feedback_status_changed',$3,$4::jsonb)",[req.adminRecord.id,req.adminRecord.username,r.rows[0].player_id,JSON.stringify({feedbackId:String(r.rows[0].id),status})]);res.json({ok:true,status});}catch(e){res.status(500).json({error:'Could not update feedback status.'});}});
+router.post('/feedback/:id/notes',async(req,res)=>{const note=typeof req.body?.note==='string'?req.body.note.trim():'';if(!/^\d+$/.test(String(req.params.id))||note.length<1||note.length>2000)return res.status(400).json({error:'Enter an internal note of 1–2,000 characters.'});try{const exists=await getPool().query('SELECT player_id FROM player_feedback WHERE id=$1',[req.params.id]);if(!exists.rowCount)return res.status(404).json({error:'Feedback item not found.'});const r=await getPool().query('INSERT INTO player_feedback_notes(feedback_id,admin_id,admin_username,note) VALUES($1,$2,$3,$4) RETURNING id,admin_username,note,created_at',[req.params.id,req.adminRecord.id,req.adminRecord.username,note]);res.status(201).json({ok:true,note:{...r.rows[0],id:String(r.rows[0].id)}});}catch(e){res.status(500).json({error:'Could not save internal note.'});}});
+router.get('/feedback/:id/notes',async(req,res)=>{if(!/^\d+$/.test(String(req.params.id)))return res.status(400).json({error:'Invalid feedback ID.'});try{const r=await getPool().query('SELECT id,admin_username,note,created_at FROM player_feedback_notes WHERE feedback_id=$1 ORDER BY created_at DESC LIMIT 100',[req.params.id]);res.json({notes:r.rows.map(x=>({...x,id:String(x.id)}))});}catch(e){res.status(500).json({error:'Could not load internal notes.'});}});
 router.get("/transactions",async(_req,res)=>{
  try{
   const result=await getPool().query(`SELECT ct.id,ct.amount_vc,ct.balance_after_vc,ct.transaction_type,ct.created_at,p.phone_number FROM coin_transactions ct JOIN players p ON p.id=ct.player_id ORDER BY ct.created_at DESC LIMIT 200`);

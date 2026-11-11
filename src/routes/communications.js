@@ -5,6 +5,8 @@ async function ensureCommunicationsSchema() {
   const db = getPool();
   await ensurePhase3Schema();
   await db.query(`
+    CREATE TABLE IF NOT EXISTS player_feedback (id BIGSERIAL PRIMARY KEY, player_id BIGINT NOT NULL REFERENCES players(id), category VARCHAR(24) NOT NULL DEFAULT 'general' CHECK(category IN('general','bug','payment','account','game','other')), message VARCHAR(2000) NOT NULL CHECK(length(message) BETWEEN 5 AND 2000), status VARCHAR(16) NOT NULL DEFAULT 'open' CHECK(status IN('open','reviewing','resolved','closed')), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+    CREATE INDEX IF NOT EXISTS player_feedback_status_created_idx ON player_feedback(status,created_at DESC);
     CREATE TABLE IF NOT EXISTS announcements (
       id BIGSERIAL PRIMARY KEY,
       title VARCHAR(120) NOT NULL,
@@ -38,6 +40,8 @@ async function requireAdmin(req,res,next){
 }
 router.use(requireDb);
 
+router.post('/feedback',requirePlayer,async(req,res)=>{const category=['general','bug','payment','account','game','other'].includes(req.body?.category)?req.body.category:'general';const message=typeof req.body?.message==='string'?req.body.message.trim():'';if(message.length<5||message.length>2000)return res.status(400).json({error:'Feedback must be 5–2,000 characters.'});try{const recent=await getPool().query("SELECT COUNT(*)::int AS n FROM player_feedback WHERE player_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[req.session.playerId]);if(recent.rows[0].n>=5)return res.status(429).json({error:'You have reached the feedback limit. Please try again later.'});const r=await getPool().query('INSERT INTO player_feedback(player_id,category,message) VALUES($1,$2,$3) RETURNING id,status,created_at',[req.session.playerId,category,message]);res.status(201).json({ok:true,feedback:{id:String(r.rows[0].id),status:r.rows[0].status,createdAt:r.rows[0].created_at},message:'Thank you. Your feedback has been sent to the support team.'});}catch(e){console.error('Player feedback submission failed:',e.message);res.status(500).json({error:'Could not submit feedback.'});}});
+router.get('/my-feedback',requirePlayer,async(req,res)=>{try{const r=await getPool().query('SELECT id,category,message,status,created_at,updated_at FROM player_feedback WHERE player_id=$1 ORDER BY created_at DESC LIMIT 50',[req.session.playerId]);res.json({feedback:r.rows.map(x=>({...x,id:String(x.id)}))});}catch(e){res.status(500).json({error:'Could not load your feedback history.'});}});
 router.get("/announcements",requirePlayer,async(req,res)=>{
   try {
     const result=await getPool().query(`SELECT a.id,a.title,a.body,a.created_at,
