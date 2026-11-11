@@ -1,7 +1,15 @@
 const router = require("express").Router();
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
-const { getPool, ensureReferralSchema } = require("../services/database");
+const { getPool, ensureReferralSchema, ensurePasswordRecoverySchema } = require("../services/database");
+
+const recoveryRequestLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 3,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "If the number is registered, a recovery request can be submitted. Please try again later." }
+});
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -39,6 +47,7 @@ function requireDatabase(_req, res, next) {
 router.use(requireDatabase, async (_req, res, next) => {
   try {
     await ensureReferralSchema();
+    await ensurePasswordRecoverySchema();
     next();
   } catch (err) {
     console.error("Auth database is not ready:", err.message);
@@ -60,6 +69,30 @@ router.get("/me", async (req, res) => {
   } catch (err) {
     console.error("Player session lookup failed:", err.message);
     res.status(500).json({ error: "Could not load your account." });
+  }
+});
+
+router.post("/password-recovery/request", recoveryRequestLimiter, async (req, res) => {
+  const genericMessage = "If an account matches that mobile number, a password recovery request has been recorded. If you do not receive further instructions, contact support.";
+  const phone = normalizePhone(req.body && req.body.phoneNumber);
+  if (!phone) return res.json({ ok: true, message: genericMessage });
+
+  try {
+    const db = getPool();
+    // The same public response is used for known and unknown numbers.
+    const player = await db.query("SELECT id FROM players WHERE phone_number=$1 LIMIT 1", [phone]);
+    if (player.rowCount) {
+      await db.query(
+        `INSERT INTO player_password_recovery_requests(player_id,status)
+         VALUES($1,'pending')
+         ON CONFLICT (player_id) WHERE status IN ('pending','otp_issued') DO NOTHING`,
+        [player.rows[0].id]
+      );
+    }
+    return res.json({ ok: true, message: genericMessage });
+  } catch (err) {
+    console.error("Password recovery request could not be recorded:", err.message);
+    return res.status(503).json({ error: "Password recovery is temporarily unavailable. Please try again later." });
   }
 });
 
