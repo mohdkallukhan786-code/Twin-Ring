@@ -1,20 +1,79 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#292929"><title>WIN&amp;Go · Game</title>
-<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/design-system.css"><link rel="stylesheet" href="/css/game-pdf-match.css"></head><body class="wg-game-page">
-<header class="wg-header"><button id="menuButton" class="wg-head-icon" aria-label="Back to home">‹</button><a class="wg-wordmark" href="/" aria-label="WIN and Go home"><span class="brand-mark">W</span><strong>WIN&amp;Go</strong></a><button id="walletButton" class="wg-head-icon" aria-label="Open wallet">♙</button><a class="wg-head-icon" href="/help" aria-label="Instructions">ⓘ</a></header>
-<main class="wg-game">
-<section class="wg-wallet"><div class="wg-balance"><strong id="balanceValue">—</strong><button id="refreshBalance" aria-label="Refresh balance">⟳</button></div><div class="wg-wallet-label">▣ &nbsp;Wallet balance</div><div class="wg-wallet-actions"><a href="/wallet/withdrawal.html">Withdraw</a><a href="/wallet/deposit.html">Deposit</a></div></section>
-<div class="wg-announcement"><span>◖))</span><p>Please check the latest game information before placing a selection.</p><a href="/help">♨ Detail</a></div>
-<section class="wg-modes" aria-label="Game duration"><button class="mode active" data-mode="30"><i>◉</i><span>WinGo</span><small>30Sec</small></button><button class="mode" data-mode="60"><i>◉</i><span>WinGo 1</span><small>Min</small></button><button class="mode" data-mode="180"><i>◉</i><span>WinGo 3</span><small>Min</small></button><button class="mode" data-mode="300"><i>◉</i><span>WinGo 5</span><small>Min</small></button></section>
-<section class="wg-round"><div class="wg-round-left"><button id="rulesButton" class="wg-how">▤ &nbsp;How to play</button><small>WinGo <span id="modeLabel">30sec</span></small><div id="recentResults" class="wg-last-results"><span>•</span><span>•</span><span>•</span><span>•</span><span>•</span></div></div><div class="wg-round-right"><small id="timerCaption">Time remaining</small><div class="timer-digits" id="timerValue"><span>0</span><span>0</span><i>:</i><span>0</span><span>0</span></div><b id="periodId">—</b><em id="timerNote">Connecting…</em></div><span class="wg-notch"></span></section>
-<section class="wg-bets"><div class="wg-colours"><button class="colour-bet green" data-bet-type="colour" data-selection="Green">Green</button><button class="colour-bet violet" data-bet-type="colour" data-selection="Violet">Violet</button><button class="colour-bet red" data-bet-type="colour" data-selection="Red">Red</button></div>
-<div class="number-grid wg-number-grid"><button class="number-ball" data-bet-type="number" data-selection="0">0</button><button class="number-ball" data-bet-type="number" data-selection="1">1</button><button class="number-ball" data-bet-type="number" data-selection="2">2</button><button class="number-ball" data-bet-type="number" data-selection="3">3</button><button class="number-ball" data-bet-type="number" data-selection="4">4</button><button class="number-ball" data-bet-type="number" data-selection="5">5</button><button class="number-ball" data-bet-type="number" data-selection="6">6</button><button class="number-ball" data-bet-type="number" data-selection="7">7</button><button class="number-ball" data-bet-type="number" data-selection="8">8</button><button class="number-ball" data-bet-type="number" data-selection="9">9</button></div>
-<div class="wg-stakes"><button class="random-btn" id="randomButton">Random</button><button class="multiplier active" data-multiplier="1">X1</button><button class="multiplier" data-multiplier="5">X5</button><button class="multiplier" data-multiplier="10">X10</button><button class="multiplier" data-multiplier="20">X20</button><button class="multiplier" data-multiplier="50">X50</button><button class="multiplier" data-multiplier="100">X100</button></div>
-<div class="big-small-grid wg-big-small"><button class="size-bet big-bet" data-bet-type="size" data-selection="Big">Big</button><button class="size-bet small-bet" data-bet-type="size" data-selection="Small">Small</button></div>
-<div class="wg-extra-stake"><span>Amount</span><button class="amount-chip active" data-amount="1">1</button><button class="amount-chip" data-amount="10">10</button><button class="amount-chip" data-amount="100">100</button><button class="amount-chip" data-amount="1000">1000</button></div><div class="wg-quantity"><span>Quantity</span><button id="quantityMinus">−</button><strong id="quantityValue">1</strong><button id="quantityPlus">+</button><b>Total <span id="totalBet">1</span> VC</b></div>
-<label class="wg-agree"><input id="agreeCheckbox" type="checkbox" checked> I agree to the <button id="rulesButton2" type="button" class="inline-link">Game Rules</button></label><div class="wg-confirm"><button id="cancelButton">Cancel</button><button id="confirmButton">Confirm</button></div></section>
-<section class="wg-history" id="resultsPanel"><div class="tabs"><button class="tab active" data-tab="history">Game history</button><button class="tab" data-tab="chart">Chart</button><button class="tab" data-tab="myhistory">My history</button></div><div id="historyContent"><div class="history-head"><span>Period</span><span>Number</span><span>Big Small</span><span>Color</span></div><div class="empty-state">Loading results…</div></div></section>
-</main><div class="toast" id="toast" role="status" aria-live="polite"></div><div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-symbol">ⓘ</div><h2 id="modalTitle">Game rules</h2><p id="modalText">Choose before the round closes.</p><button class="confirm-btn modal-ok" id="modalOkay">Okay</button></section></div>
-<script src="/js/state.js" defer></script><script src="/js/api.js" defer></script><script src="/js/selection.js" defer></script><script src="/js/navigation.js" defer></script><script src="/js/app.js" defer></script><script src="/js/system-announcement.js" defer></script><script src="/js/twin-ring-interactions.js" defer></script>
-<script defer>document.addEventListener('DOMContentLoaded',()=>{document.getElementById('walletButton')?.addEventListener('click',()=>location.href='/wallet');document.getElementById('rulesButton2')?.addEventListener('click',()=>document.getElementById('rulesButton')?.click());});</script>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171a1d">
+  <title>WIN&amp;Go · Play</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/design-system.css">
+  <link rel="stylesheet" href="/css/game-pdf-match.css">
+</head>
+<body class="wg-game-page">
+  <header class="wg-header">
+    <button id="menuButton" class="wg-back" type="button" aria-label="Back to account">‹</button>
+    <a class="wg-wordmark" href="/" aria-label="WIN&Go home"><span class="brand-mark">W</span><span>WIN<span class="wordmark-amp">&amp;</span>Go</span></a>
+    <nav class="wg-header-actions" aria-label="Account shortcuts">
+      <button id="walletButton" type="button" aria-label="Open wallet">♙</button>
+      <a href="/help" aria-label="Instructions">?</a>
+    </nav>
+  </header>
+
+  <main class="wg-game">
+    <section class="wg-wallet" aria-label="Wallet balance">
+      <div class="wallet-topline"><span class="eyebrow">AVAILABLE BALANCE</span><button id="refreshBalance" class="refresh-balance" type="button" aria-label="Refresh balance">↻</button></div>
+      <div class="wg-balance"><strong id="balanceValue">—</strong><span class="balance-unit">VC</span></div>
+      <div class="wg-wallet-actions"><a href="/wallet/deposit.html" class="wallet-deposit">Add funds <span>＋</span></a><a href="/wallet/withdrawal.html" class="wallet-withdraw">Withdraw <span>↗</span></a></div>
+    </section>
+
+    <div class="wg-announcement"><span class="announcement-mark">i</span><p>Check the latest game information before placing a selection.</p><a href="/help">Game info <span>↗</span></a></div>
+
+    <section class="wg-mode-section" aria-label="Choose a game duration">
+      <div class="section-heading"><div><span class="eyebrow">LIVE PLAY</span><h1>Choose your round</h1></div><span class="live-indicator"><i></i> LIVE</span></div>
+      <div class="wg-modes">
+        <button class="mode active" data-mode="30" type="button"><span class="mode-orbit">30</span><span class="mode-name">WinGo</span><small>30 seconds</small></button>
+        <button class="mode" data-mode="60" type="button"><span class="mode-orbit">01</span><span class="mode-name">WinGo 1</span><small>1 minute</small></button>
+        <button class="mode" data-mode="180" type="button"><span class="mode-orbit">03</span><span class="mode-name">WinGo 3</span><small>3 minutes</small></button>
+        <button class="mode" data-mode="300" type="button"><span class="mode-orbit">05</span><span class="mode-name">WinGo 5</span><small>5 minutes</small></button>
+      </div>
+    </section>
+
+    <section class="wg-round" aria-label="Current round">
+      <div class="round-copy"><span class="eyebrow">CURRENT ROUND</span><div class="round-name">WinGo <strong id="modeLabel">30sec</strong></div><div class="round-period"><span>PERIOD</span><b id="periodId">Connecting…</b></div><button id="rulesButton" class="wg-how" type="button">How to play <span>↗</span></button></div>
+      <div class="round-clock"><span class="eyebrow" id="timerCaption">TIME LEFT</span><div class="timer-digits" id="timerValue"><span>0</span><span>0</span><i>:</i><span>0</span><span>0</span></div><span class="timer-note" id="timerNote">Waiting for round</span></div>
+      <div class="round-recent"><span class="eyebrow">RECENT RESULTS</span><div id="recentResults"><span class="recent-placeholder">Results appear here after each round.</span></div></div>
+    </section>
+
+    <section class="wg-bets" aria-label="Place a selection">
+      <div class="bet-section-heading"><div><span class="eyebrow">MAKE A SELECTION</span><h2>Pick your outcome</h2></div><span class="selection-hint">Select one option</span></div>
+      <div class="wg-colours"><button class="colour-bet green" data-bet-type="colour" data-selection="Green" type="button"><i></i>Green</button><button class="colour-bet violet" data-bet-type="colour" data-selection="Violet" type="button"><i></i>Violet</button><button class="colour-bet red" data-bet-type="colour" data-selection="Red" type="button"><i></i>Red</button></div>
+      <div class="number-heading"><span>NUMBER</span><small>Choose 0–9</small></div>
+      <div class="number-grid wg-number-grid">
+        <button class="number-ball" data-bet-type="number" data-selection="0" type="button">0</button><button class="number-ball" data-bet-type="number" data-selection="1" type="button">1</button><button class="number-ball" data-bet-type="number" data-selection="2" type="button">2</button><button class="number-ball" data-bet-type="number" data-selection="3" type="button">3</button><button class="number-ball" data-bet-type="number" data-selection="4" type="button">4</button><button class="number-ball" data-bet-type="number" data-selection="5" type="button">5</button><button class="number-ball" data-bet-type="number" data-selection="6" type="button">6</button><button class="number-ball" data-bet-type="number" data-selection="7" type="button">7</button><button class="number-ball" data-bet-type="number" data-selection="8" type="button">8</button><button class="number-ball" data-bet-type="number" data-selection="9" type="button">9</button>
+      </div>
+      <div class="number-heading size-heading"><span>SIZE</span><small>Big or small</small></div>
+      <div class="big-small-grid wg-big-small"><button class="size-bet big-bet" data-bet-type="size" data-selection="Big" type="button"><span>Big</span><small>5–9</small></button><button class="size-bet small-bet" data-bet-type="size" data-selection="Small" type="button"><span>Small</span><small>0–4</small></button></div>
+
+      <div class="stake-divider"></div>
+      <div class="stake-heading"><div><span class="eyebrow">YOUR STAKE</span><h2>Set your amount</h2></div><button class="random-btn" id="randomButton" type="button">✦ Random pick</button></div>
+      <div class="wg-extra-stake"><span>Amount</span><button class="amount-chip active" data-amount="1" type="button">1</button><button class="amount-chip" data-amount="10" type="button">10</button><button class="amount-chip" data-amount="100" type="button">100</button><button class="amount-chip" data-amount="1000" type="button">1,000</button></div>
+      <div class="wg-stakes"><span>Multiplier</span><button class="multiplier active" data-multiplier="1" type="button">×1</button><button class="multiplier" data-multiplier="5" type="button">×5</button><button class="multiplier" data-multiplier="10" type="button">×10</button><button class="multiplier" data-multiplier="20" type="button">×20</button><button class="multiplier" data-multiplier="50" type="button">×50</button><button class="multiplier" data-multiplier="100" type="button">×100</button></div>
+      <div class="wg-quantity"><span>Quantity</span><div class="quantity-stepper"><button id="quantityMinus" type="button" aria-label="Decrease quantity">−</button><strong id="quantityValue">1</strong><button id="quantityPlus" type="button" aria-label="Increase quantity">＋</button></div><b>Total stake <strong id="totalBet">1</strong> VC</b></div>
+      <label class="wg-agree"><input id="agreeCheckbox" type="checkbox" checked><span>I agree to the <button id="rulesButton2" type="button" class="inline-link">Game Rules</button></span></label>
+      <div class="wg-confirm"><button id="cancelButton" type="button">Clear</button><button id="confirmButton" type="button">Confirm selection <span>→</span></button></div>
+    </section>
+
+    <section class="wg-history" id="resultsPanel">
+      <div class="history-title"><div><span class="eyebrow">ROUND ACTIVITY</span><h2>Results &amp; history</h2></div><span class="history-live">Updated live</span></div>
+      <div class="tabs"><button class="tab active" data-tab="history" type="button">Game history</button><button class="tab" data-tab="chart" type="button">Trend chart</button><button class="tab" data-tab="myhistory" type="button">My bets</button></div>
+      <div id="historyContent"><div class="empty-state">Loading results…</div></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close" type="button">×</button><div class="modal-symbol">W</div><h2 id="modalTitle">Game rules</h2><p id="modalText">Choose before the round closes.</p><button class="confirm-btn modal-ok" id="modalOkay" type="button">Continue</button></section></div>
+
+  <script src="/js/state.js" defer></script><script src="/js/api.js" defer></script><script src="/js/selection.js" defer></script><script src="/js/navigation.js" defer></script><script src="/js/app.js" defer></script><script src="/js/system-announcement.js" defer></script><script src="/js/twin-ring-interactions.js" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded',()=>{document.getElementById('rulesButton2')?.addEventListener('click',()=>document.getElementById('rulesButton')?.click());});</script>
+</body>
+</html>
