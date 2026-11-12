@@ -70,6 +70,8 @@ router.post('/bets', requirePlayer, async (req, res) => {
       await client.query('ROLLBACK');
       return res.status(409).json({ error: 'This bet request was already processed. Refresh your game before trying again.' });
     }
+    const operationsState = await client.query('SELECT paused,reason FROM game_operations_state WHERE mode_seconds=$1 FOR SHARE', [mode]);
+    if (operationsState.rows[0]?.paused) { await client.query('ROLLBACK'); return res.status(423).json({ error: 'Betting is temporarily paused for this game mode. Existing rounds will settle normally.' }); }
     const p = currentPeriod(mode);
     const roundResult = await client.query('SELECT * FROM game_rounds WHERE period_id=$1 FOR UPDATE', [p.periodId]);
     if (!roundResult.rowCount || roundResult.rows[0].status !== 'open' || new Date(roundResult.rows[0].closes_at).getTime() <= Date.now()) {

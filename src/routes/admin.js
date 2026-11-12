@@ -87,7 +87,7 @@ function requirePermission(req,res,next){
  const p=req.path;
  let needed=null;
  if(p==="/overview")needed="overview";
- else if(p==="/game-status")needed="game";
+ else if(p==="/game-status"||p.startsWith("/game-ops"))needed="game";
  else if(/^\/players\/\d+\/adjustments(?:\/|$)/.test(p)) {
   if(req.adminRecord?.is_owner===true||req.adminRecord?.permissions?.includes("finance"))return next();
   return res.status(403).json({error:"Finance permission is required for wallet adjustments."});
