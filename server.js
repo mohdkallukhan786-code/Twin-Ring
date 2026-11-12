@@ -92,6 +92,7 @@ app.use("/api/agent", agentRoutes);
 app.use("/api/admin-insights", adminInsightsRoutes);
 app.use("/api/admin/game-ops", gameOperationsRoutes);
 app.get("/agent",(req,res)=>res.sendFile(path.join(__dirname,"public","agent.html")));
+app.get("/play",(req,res)=>res.sendFile(path.join(__dirname,"public","play.html")));
 // Explicit wallet routes avoid the /wallet directory shadowing wallet.html.
 app.get("/wallet",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet.html")));
 app.get("/referrals",(req,res)=>res.sendFile(path.join(__dirname,"public","referrals.html")));
