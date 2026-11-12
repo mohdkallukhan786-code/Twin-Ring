@@ -17,6 +17,7 @@ const gameRoutes = require("./src/routes/game");
 const referralRoutes = require("./src/routes/referrals");
 const agentRoutes = require("./src/routes/agents");
 const adminInsightsRoutes = require("./src/routes/admin-insights");
+const gameOperationsRoutes = require("./src/routes/game-operations");
 const systemRoutes = require("./src/routes/system");
 const maintenanceMode = require("./src/middleware/maintenance-mode");
 const { startGameEngine } = require("./src/services/game-engine");
@@ -89,6 +90,7 @@ app.use("/api/game", gameRoutes);
 app.use("/api/referrals", referralRoutes);
 app.use("/api/agent", agentRoutes);
 app.use("/api/admin-insights", adminInsightsRoutes);
+app.use("/api/admin/game-ops", gameOperationsRoutes);
 app.get("/agent",(req,res)=>res.sendFile(path.join(__dirname,"public","agent.html")));
 // Explicit wallet routes avoid the /wallet directory shadowing wallet.html.
 app.get("/wallet",(req,res)=>res.sendFile(path.join(__dirname,"public","wallet.html")));
