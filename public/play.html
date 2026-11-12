@@ -6,17 +6,22 @@
 <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/layout.css">
 <link rel="stylesheet" href="/css/game.css"><link rel="stylesheet" href="/css/betting.css">
 <link rel="stylesheet" href="/css/history.css"><link rel="stylesheet" href="/css/mobile.css"><link rel="stylesheet" href="/css/pages.css">
-<link rel="stylesheet" href="/css/twin-ring-redesign.css"><link rel="stylesheet" href="/css/design-system.css"></head><body>
+<link rel="stylesheet" href="/css/twin-ring-redesign.css"><link rel="stylesheet" href="/css/design-system.css"><link rel="stylesheet" href="/css/game-reference.css"></head><body>
 <header class="topbar"><button class="icon-btn" id="menuButton" aria-label="Open menu">☰</button>
 <div class="brand"><span class="brand-mark">W</span><span class="wg-brand-name">WIN&amp;Go</span></div>
 <button class="wallet-pill" id="walletButton"><span>◆</span><strong id="balanceValue">—</strong><small>VC</small></button></header>
+<section class="game-wallet-card" aria-label="Wallet balance">
+ <div class="game-wallet-balance"><span>Wallet balance</span><strong id="gameWalletBalance">— <small>VC</small></strong><a href="/wallet" aria-label="Open wallet">↻</a></div>
+ <div class="game-wallet-actions"><a class="game-withdraw" href="/wallet/withdrawal.html">Withdraw</a><a class="game-deposit" href="/wallet/deposit.html">Deposit</a></div>
+</section>
 <main class="app-shell">
+<div class="game-announcement" role="note"><span class="announcement-speaker">◖))</span><span>Welcome to WIN&amp;Go. Choose a round and make your selection.</span><a href="/help">Details</a></div>
 <section class="mode-strip" aria-label="Game mode">
 <button class="mode active" data-mode="30">WinGo <b>30sec</b></button><button class="mode" data-mode="60">WinGo <b>1 Min</b></button>
 <button class="mode" data-mode="180">WinGo <b>3 Min</b></button><button class="mode" data-mode="300">WinGo <b>5 Min</b></button></section>
 <section class="round-card panel"><div class="round-info"><div class="round-title">WinGo <span id="modeLabel">30sec</span></div>
 <div class="period-label">Period</div><div class="period-id" id="periodId">DEMO-000001</div>
-<div class="round-note"><span class="live-dot"></span> Virtual coin demo</div></div>
+<div class="round-note"><span class="live-dot"></span> Round is live</div></div>
 <div class="timer-box"><div class="timer-caption" id="timerCaption">DEMO TIMER</div>
 <div class="timer-digits" id="timerValue"><span>0</span><span>2</span><i>:</i><span>5</span><span>0</span></div><div class="timer-note" id="timerNote">Connecting…</div></div></section>
 <section class="panel recent-results-panel" aria-label="Last 10 results">
@@ -55,4 +60,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-symbol">ⓘ</div><h2 id="modalTitle">Game rules</h2><p id="modalText">This foundation preview does not accept bets yet.</p><button class="confirm-btn modal-ok" id="modalOkay">Okay</button></section></div>
 <script src="/js/state.js" defer></script><script src="/js/api.js" defer></script><script src="/js/selection.js" defer></script><script src="/js/navigation.js" defer></script><script src="/js/app.js" defer></script><script src="/js/system-announcement.js" defer></script><script src="/js/twin-ring-interactions.js" defer></script>
+<script defer>
+ document.addEventListener('DOMContentLoaded',()=>{
+  const source=document.getElementById('balanceValue'),target=document.getElementById('gameWalletBalance');
+  if(!source||!target)return;const sync=()=>{target.innerHTML=source.textContent+' <small>VC</small>';};
+  sync();new MutationObserver(sync).observe(source,{childList:true,characterData:true,subtree:true});
+ });
+</script>
 </body></html>
