@@ -138,6 +138,40 @@ router.get("/me",async(req,res)=>{
 router.post("/logout",requireAdmin,(req,res)=>req.session.destroy(err=>{if(err)return res.status(500).json({error:"Could not log out."});res.clearCookie("wingo.sid",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax"});res.json({ok:true});}));
 router.use(requireAdmin,requirePermission);
 
+// Phase 9: owner-readable access matrix and immutable access-change history.
+const ACCESS_MATRIX = [
+ { section:'overview', label:'Dashboard', staff:true, agent:'own dashboard permission', owner:true },
+ { section:'game', label:'Game operations', staff:true, agent:false, owner:true },
+ { section:'players', label:'Player Centre', staff:true, agent:'assigned players only when enabled', owner:true },
+ { section:'finance', label:'Finance and wallet adjustments', staff:true, agent:false, owner:true },
+ { section:'communications', label:'Communications', staff:true, agent:false, owner:true },
+ { section:'reports', label:'Reports and analytics', staff:true, agent:'own reports only when enabled', owner:true },
+ { section:'system', label:'System settings', staff:true, agent:false, owner:true },
+ { section:'audit', label:'Audit history', staff:true, agent:false, owner:true },
+ { section:'staff', label:'Employee account management', staff:false, agent:false, owner:true },
+ { section:'agents', label:'Agent account management and assignments', staff:false, agent:false, owner:true },
+ { section:'owner-security', label:'Password recovery and owner security', staff:false, agent:false, owner:true }
+];
+router.get('/access-matrix',requireOwner,(_req,res)=>res.json({roles:['owner','staff','agent'],permissions:STAFF_PERMISSIONS,matrix:ACCESS_MATRIX,policy:'Deny by default. Owner-only controls are never delegated to staff or agents.'}));
+router.get('/access-history',requireOwner,async(req,res)=>{
+ const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||50));
+ const actor=typeof req.query.actor==='string'?req.query.actor.trim().slice(0,40):'';
+ const action=typeof req.query.action==='string'?req.query.action.trim().slice(0,40):'';
+ const from=typeof req.query.from==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(req.query.from)?req.query.from:null;
+ const to=typeof req.query.to==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(req.query.to)?req.query.to:null;
+ if(from&&to&&from>to)return res.status(400).json({error:'Invalid date range.'});
+ try{
+  const r=await getPool().query(`SELECT id,admin_id,admin_username,action,request_id,player_id,details,created_at
+   FROM admin_audit_log
+   WHERE ($1='' OR admin_username ILIKE '%'||$1||'%')
+     AND ($2='' OR action ILIKE '%'||$2||'%')
+     AND ($3::date IS NULL OR created_at >= $3::date)
+     AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
+   ORDER BY created_at DESC,id DESC LIMIT $5`,[actor,action,from,to,limit]);
+  res.json({entries:r.rows.map(x=>({...x,id:String(x.id),admin_id:x.admin_id==null?null:String(x.admin_id),request_id:x.request_id==null?null:String(x.request_id),player_id:x.player_id==null?null:String(x.player_id)})),limit});
+ }catch(e){console.error('Access history load failed:',e.message);res.status(500).json({error:'Could not load access history.'});}
+});
+
 // Password recovery is owner-only until a dedicated security permission is designed.
 router.get('/password-recovery',requireOwner,async(_req,res)=>{
  try{await getPool().query("UPDATE player_password_recovery_requests SET status='expired',otp_hash=NULL,updated_at=NOW() WHERE status='otp_issued' AND otp_expires_at<=NOW()");const r=await getPool().query(`SELECT r.id,r.player_id,r.status,r.requested_at,r.otp_issued_at,r.otp_expires_at,r.otp_attempts,p.phone_number FROM player_password_recovery_requests r JOIN players p ON p.id=r.player_id WHERE r.status IN ('pending','otp_issued') ORDER BY r.requested_at ASC LIMIT 100`);
