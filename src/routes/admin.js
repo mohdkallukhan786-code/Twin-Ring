@@ -81,7 +81,7 @@ async function requireAdmin(req,res,next){
   next();
  }catch(err){console.error("Admin session validation failed:",err.message);res.status(503).json({error:"Could not validate administrator access."});}
 }
-const STAFF_PERMISSIONS=["overview","game","finance","players","reports","system","audit"];
+const STAFF_PERMISSIONS=["overview","game","finance","players","communications","reports","system","audit"];
 function requirePermission(req,res,next){
  if(req.adminRecord?.is_owner===true)return next();
  const p=req.path;
