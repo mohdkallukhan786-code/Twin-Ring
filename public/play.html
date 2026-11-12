@@ -1,70 +1,20 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101010"><meta name="description" content="WinGo virtual coin game preview">
-<title>WIN&amp;Go · Play</title>
-<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/layout.css">
-<link rel="stylesheet" href="/css/game.css"><link rel="stylesheet" href="/css/betting.css">
-<link rel="stylesheet" href="/css/history.css"><link rel="stylesheet" href="/css/mobile.css"><link rel="stylesheet" href="/css/pages.css">
-<link rel="stylesheet" href="/css/twin-ring-redesign.css"><link rel="stylesheet" href="/css/design-system.css"><link rel="stylesheet" href="/css/game-reference.css"></head><body>
-<header class="topbar"><button class="icon-btn" id="menuButton" aria-label="Open menu">☰</button>
-<div class="brand"><span class="brand-mark">W</span><span class="wg-brand-name">WIN&amp;Go</span></div>
-<button class="wallet-pill" id="walletButton"><span>◆</span><strong id="balanceValue">—</strong><small>VC</small></button></header>
-<section class="game-wallet-card" aria-label="Wallet balance">
- <div class="game-wallet-balance"><span>Wallet balance</span><strong id="gameWalletBalance">— <small>VC</small></strong><a href="/wallet" aria-label="Open wallet">↻</a></div>
- <div class="game-wallet-actions"><a class="game-withdraw" href="/wallet/withdrawal.html">Withdraw</a><a class="game-deposit" href="/wallet/deposit.html">Deposit</a></div>
-</section>
-<main class="app-shell">
-<div class="game-announcement" role="note"><span class="announcement-speaker">◖))</span><span>Welcome to WIN&amp;Go. Choose a round and make your selection.</span><a href="/help">Details</a></div>
-<section class="mode-strip" aria-label="Game mode">
-<button class="mode active" data-mode="30">WinGo <b>30sec</b></button><button class="mode" data-mode="60">WinGo <b>1 Min</b></button>
-<button class="mode" data-mode="180">WinGo <b>3 Min</b></button><button class="mode" data-mode="300">WinGo <b>5 Min</b></button></section>
-<section class="round-card panel"><div class="round-info"><div class="round-title">WinGo <span id="modeLabel">30sec</span></div>
-<div class="period-label">Period</div><div class="period-id" id="periodId">DEMO-000001</div>
-<div class="round-note"><span class="live-dot"></span> Round is live</div></div>
-<div class="timer-box"><div class="timer-caption" id="timerCaption">DEMO TIMER</div>
-<div class="timer-digits" id="timerValue"><span>0</span><span>2</span><i>:</i><span>5</span><span>0</span></div><div class="timer-note" id="timerNote">Connecting…</div></div></section>
-<section class="panel recent-results-panel" aria-label="Last 10 results">
- <div class="recent-results-heading"><strong>Last 10 results</strong><span>Latest settled rounds</span></div>
- <div id="recentResults" class="recent-results-list"><span class="recent-placeholder">Loading results…</span></div>
-</section>
-<section class="quick-actions"><a class="quick-action" href="/results"><span class="quick-icon">▥</span><span>Results & chart</span><b>›</b></a><a class="quick-action" href="/my-bets"><span class="quick-icon">◷</span><span>My bets</span><b>›</b></a><a class="quick-action" href="/wallet"><span class="quick-icon">◆</span><span>Wallet</span><b>›</b></a></section>
-<section class="panel betting-panel">
-<div class="section-heading"><div><span class="heading-dot green-dot"></span>Select colour</div><span class="muted">Choose your bet</span></div>
-<div class="colour-grid"><button class="colour-bet green" data-bet-type="colour" data-selection="Green">Green</button><button class="colour-bet violet" data-bet-type="colour" data-selection="Violet">Violet</button><button class="colour-bet red" data-bet-type="colour" data-selection="Red">Red</button></div>
-<div class="section-heading number-heading"><div><span class="heading-dot gold-dot"></span>Select number</div><span class="muted">0–9</span></div>
-<div class="number-grid">
-<button class="number-ball red-number" data-bet-type="number" data-selection="0">0<i class="violet-mark"></i></button>
-<button class="number-ball green-number" data-bet-type="number" data-selection="1">1</button><button class="number-ball red-number" data-bet-type="number" data-selection="2">2</button>
-<button class="number-ball green-number" data-bet-type="number" data-selection="3">3</button><button class="number-ball red-number" data-bet-type="number" data-selection="4">4</button>
-<button class="number-ball green-number" data-bet-type="number" data-selection="5">5<i class="violet-mark"></i></button>
-<button class="number-ball red-number" data-bet-type="number" data-selection="6">6</button><button class="number-ball green-number" data-bet-type="number" data-selection="7">7</button>
-<button class="number-ball red-number" data-bet-type="number" data-selection="8">8</button><button class="number-ball green-number" data-bet-type="number" data-selection="9">9</button></div>
-<div class="big-small-grid"><button class="size-bet big-bet" data-bet-type="size" data-selection="Big">Big <small>5–9</small></button><button class="size-bet small-bet" data-bet-type="size" data-selection="Small">Small <small>0–4</small></button></div>
-<div class="section-heading amount-heading"><div><span class="heading-dot gold-dot"></span>Bet amount</div><span class="muted">Virtual coins</span></div>
-<div class="multiplier-row"><button class="multiplier active" data-multiplier="1">X1</button><button class="multiplier" data-multiplier="5">X5</button><button class="multiplier" data-multiplier="10">X10</button><button class="multiplier" data-multiplier="20">X20</button><button class="multiplier" data-multiplier="50">X50</button><button class="multiplier" data-multiplier="100">X100</button></div>
-<div class="amount-row"><span class="amount-label">Amount</span><button class="amount-chip active" data-amount="1">1</button><button class="amount-chip" data-amount="10">10</button><button class="amount-chip" data-amount="100">100</button><button class="amount-chip" data-amount="1000">1000</button></div>
-<div class="quantity-row"><span class="amount-label">Quantity</span><div class="quantity-control"><button id="quantityMinus" aria-label="Decrease quantity">−</button><strong id="quantityValue">1</strong><button id="quantityPlus" aria-label="Increase quantity">+</button></div><button class="random-btn" id="randomButton">↻ Random</button></div>
-<label class="agree-row"><input type="checkbox" id="agreeCheckbox" checked><span>I agree to the <button type="button" class="inline-link" id="rulesButton">Game Rules</button></span></label>
-<div class="bet-summary"><span>Total bet</span><strong><span id="totalBet">1</span> VC</strong></div>
-<div class="bet-actions"><button class="cancel-btn" id="cancelButton">Cancel</button><button class="confirm-btn" id="confirmButton">Confirm</button></div>
-
-</section>
-<section class="panel results-panel" id="resultsPanel"><div class="tabs"><button class="tab active" data-tab="history">Game history</button><button class="tab" data-tab="chart">Chart</button><button class="tab" data-tab="myhistory">My history</button></div>
-<div id="historyContent"><div class="history-head"><span>Period</span><span>Number</span><span>Big/Small</span><span>Colour</span></div><div class="empty-state">Completed server rounds will appear here automatically.</div></div></section>
-<section class="panel how-panel"><div class="section-heading"><div><span class="heading-dot gold-dot"></span>How to play</div><span class="muted">Rules & payouts</span></div>
-<div class="rules-grid"><div><b>Green</b><span>2× · 1, 3, 5, 7, 9</span></div><div><b>Red</b><span>2× · 0, 2, 4, 6, 8</span></div><div><b>Violet</b><span>4.5× · 0 or 5</span></div><div><b>Number</b><span>9× · exact result</span></div><div><b>Big</b><span>2× · 5–9</span></div><div><b>Small</b><span>2× · 0–4</span></div></div>
-<p class="rule-footnote">Payout labels represent total credited return, not profit on top of stake. Reference rules include a 2% service fee. Final calculations must be implemented and tested server-side before live betting is enabled.</p></section>
-</main>
-<nav class="bottom-nav" aria-label="Main navigation"><a class="nav-item active" data-nav="home" href="/"><span>🎮</span>Play</a><a class="nav-item" data-nav="results" href="/results"><span>📊</span>Results</a><a class="nav-item" data-nav="mybets" href="/my-bets"><span>📜</span>My Bets</a><a class="nav-item" data-nav="wallet" href="/wallet"><span>◆</span>Wallet</a><a class="nav-item" data-nav="profile" href="/account.html"><span>♙</span>Profile</a></nav>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-symbol">ⓘ</div><h2 id="modalTitle">Game rules</h2><p id="modalText">This foundation preview does not accept bets yet.</p><button class="confirm-btn modal-ok" id="modalOkay">Okay</button></section></div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#292929"><title>WIN&amp;Go · Game</title>
+<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/design-system.css"><link rel="stylesheet" href="/css/game-pdf-match.css"></head><body class="wg-game-page">
+<header class="wg-header"><button id="menuButton" class="wg-head-icon" aria-label="Back to home">‹</button><a class="wg-wordmark" href="/" aria-label="WIN and Go home"><span class="brand-mark">W</span><strong>WIN&amp;Go</strong></a><button id="walletButton" class="wg-head-icon" aria-label="Open wallet">♙</button><a class="wg-head-icon" href="/help" aria-label="Instructions">ⓘ</a></header>
+<main class="wg-game">
+<section class="wg-wallet"><div class="wg-balance"><strong id="balanceValue">—</strong><button id="refreshBalance" aria-label="Refresh balance">⟳</button></div><div class="wg-wallet-label">▣ &nbsp;Wallet balance</div><div class="wg-wallet-actions"><a href="/wallet/withdrawal.html">Withdraw</a><a href="/wallet/deposit.html">Deposit</a></div></section>
+<div class="wg-announcement"><span>◖))</span><p>Please check the latest game information before placing a selection.</p><a href="/help">♨ Detail</a></div>
+<section class="wg-modes" aria-label="Game duration"><button class="mode active" data-mode="30"><i>◉</i><span>WinGo</span><small>30Sec</small></button><button class="mode" data-mode="60"><i>◉</i><span>WinGo 1</span><small>Min</small></button><button class="mode" data-mode="180"><i>◉</i><span>WinGo 3</span><small>Min</small></button><button class="mode" data-mode="300"><i>◉</i><span>WinGo 5</span><small>Min</small></button></section>
+<section class="wg-round"><div class="wg-round-left"><button id="rulesButton" class="wg-how">▤ &nbsp;How to play</button><small>WinGo <span id="modeLabel">30sec</span></small><div id="recentResults" class="wg-last-results"><span>•</span><span>•</span><span>•</span><span>•</span><span>•</span></div></div><div class="wg-round-right"><small id="timerCaption">Time remaining</small><div class="timer-digits" id="timerValue"><span>0</span><span>0</span><i>:</i><span>0</span><span>0</span></div><b id="periodId">—</b><em id="timerNote">Connecting…</em></div><span class="wg-notch"></span></section>
+<section class="wg-bets"><div class="wg-colours"><button class="colour-bet green" data-bet-type="colour" data-selection="Green">Green</button><button class="colour-bet violet" data-bet-type="colour" data-selection="Violet">Violet</button><button class="colour-bet red" data-bet-type="colour" data-selection="Red">Red</button></div>
+<div class="number-grid wg-number-grid"><button class="number-ball" data-bet-type="number" data-selection="0">0</button><button class="number-ball" data-bet-type="number" data-selection="1">1</button><button class="number-ball" data-bet-type="number" data-selection="2">2</button><button class="number-ball" data-bet-type="number" data-selection="3">3</button><button class="number-ball" data-bet-type="number" data-selection="4">4</button><button class="number-ball" data-bet-type="number" data-selection="5">5</button><button class="number-ball" data-bet-type="number" data-selection="6">6</button><button class="number-ball" data-bet-type="number" data-selection="7">7</button><button class="number-ball" data-bet-type="number" data-selection="8">8</button><button class="number-ball" data-bet-type="number" data-selection="9">9</button></div>
+<div class="wg-stakes"><button class="random-btn" id="randomButton">Random</button><button class="multiplier active" data-multiplier="1">X1</button><button class="multiplier" data-multiplier="5">X5</button><button class="multiplier" data-multiplier="10">X10</button><button class="multiplier" data-multiplier="20">X20</button><button class="multiplier" data-multiplier="50">X50</button><button class="multiplier" data-multiplier="100">X100</button></div>
+<div class="big-small-grid wg-big-small"><button class="size-bet big-bet" data-bet-type="size" data-selection="Big">Big</button><button class="size-bet small-bet" data-bet-type="size" data-selection="Small">Small</button></div>
+<div class="wg-extra-stake"><span>Amount</span><button class="amount-chip active" data-amount="1">1</button><button class="amount-chip" data-amount="10">10</button><button class="amount-chip" data-amount="100">100</button><button class="amount-chip" data-amount="1000">1000</button></div><div class="wg-quantity"><span>Quantity</span><button id="quantityMinus">−</button><strong id="quantityValue">1</strong><button id="quantityPlus">+</button><b>Total <span id="totalBet">1</span> VC</b></div>
+<label class="wg-agree"><input id="agreeCheckbox" type="checkbox" checked> I agree to the <button id="rulesButton2" type="button" class="inline-link">Game Rules</button></label><div class="wg-confirm"><button id="cancelButton">Cancel</button><button id="confirmButton">Confirm</button></div></section>
+<section class="wg-history" id="resultsPanel"><div class="tabs"><button class="tab active" data-tab="history">Game history</button><button class="tab" data-tab="chart">Chart</button><button class="tab" data-tab="myhistory">My history</button></div><div id="historyContent"><div class="history-head"><span>Period</span><span>Number</span><span>Big Small</span><span>Color</span></div><div class="empty-state">Loading results…</div></div></section>
+</main><div class="toast" id="toast" role="status" aria-live="polite"></div><div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-symbol">ⓘ</div><h2 id="modalTitle">Game rules</h2><p id="modalText">Choose before the round closes.</p><button class="confirm-btn modal-ok" id="modalOkay">Okay</button></section></div>
 <script src="/js/state.js" defer></script><script src="/js/api.js" defer></script><script src="/js/selection.js" defer></script><script src="/js/navigation.js" defer></script><script src="/js/app.js" defer></script><script src="/js/system-announcement.js" defer></script><script src="/js/twin-ring-interactions.js" defer></script>
-<script defer>
- document.addEventListener('DOMContentLoaded',()=>{
-  const source=document.getElementById('balanceValue'),target=document.getElementById('gameWalletBalance');
-  if(!source||!target)return;const sync=()=>{target.innerHTML=source.textContent+' <small>VC</small>';};
-  sync();new MutationObserver(sync).observe(source,{childList:true,characterData:true,subtree:true});
- });
-</script>
+<script defer>document.addEventListener('DOMContentLoaded',()=>{document.getElementById('walletButton')?.addEventListener('click',()=>location.href='/wallet');document.getElementById('rulesButton2')?.addEventListener('click',()=>document.getElementById('rulesButton')?.click());});</script>
 </body></html>
