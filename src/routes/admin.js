@@ -2,7 +2,7 @@ const router = require("express").Router();
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const crypto = require("crypto");
-const { getPool, ensurePhase3Schema, ensureReferralSchema, ensurePasswordRecoverySchema } = require("../services/database");
+const { getPool, ensurePhase3Schema, ensureReferralSchema, ensurePasswordRecoverySchema, ensureDailyRewardSchema } = require("../services/database");
 const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
 const { ensureWalletAdjustmentSchema, createAdjustment, reverseAdjustment } = require("../services/wallet-adjustments");
 const { ensureWithdrawalSchema } = require("../services/withdrawal-schema");
@@ -17,7 +17,7 @@ function safeEqual(a,b){ if(typeof a!=="string"||typeof b!=="string") return fal
 let adminDepositSchemaPromise;
 async function ensureAdminDepositSchema(){
  if(!adminDepositSchemaPromise){adminDepositSchemaPromise=(async()=>{
-  const db=getPool(); await ensurePhase3Schema(); await ensureWalletAccountingSchema(db); await ensureReferralSchema(); await ensurePasswordRecoverySchema();
+  const db=getPool(); await ensurePhase3Schema(); await ensureWalletAccountingSchema(db); await ensureReferralSchema(); await ensurePasswordRecoverySchema(); await ensureDailyRewardSchema();
   await db.query(`
    ALTER TABLE administrators ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE;
    ALTER TABLE administrators ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
@@ -99,7 +99,7 @@ function requirePermission(req,res,next){
  else if(p==="/audit-log")needed="audit";
  else if(p==="/password-recovery"||p.startsWith("/password-recovery/"))return requireOwner(req,res,next);
  else if(p.startsWith("/staff"))needed="staff";
- else if(["/deposit-instructions","/referral-settings","/referral-rewards","/payment-methods","/finance-reconciliation"].includes(p)||p.startsWith("/payment-methods/")||p.startsWith("/bank-change-requests")||p.startsWith("/requests")||p.startsWith("/deposits")||p.startsWith("/withdrawals"))needed="finance";
+ else if(["/deposit-instructions","/referral-settings","/referral-rewards","/daily-reward-campaigns","/daily-reward-campaigns/preview","/referral-tree","/payment-methods","/finance-reconciliation"].includes(p)||p.startsWith("/daily-reward-campaigns")||p.startsWith("/payment-methods/")||p.startsWith("/bank-change-requests")||p.startsWith("/requests")||p.startsWith("/deposits")||p.startsWith("/withdrawals"))needed="finance";
  if(!needed||!Array.isArray(req.adminRecord?.permissions)||!req.adminRecord.permissions.includes(needed))
   return res.status(403).json({error:"You do not have permission to access this section."});
  next();
@@ -552,6 +552,23 @@ router.get('/referral-rewards', async (_req,res)=>{
  try { const r=await getPool().query(`SELECT rr.id,rr.deposit_number,rr.deposit_amount_vc,rr.percentage,rr.reward_vc,rr.recipient_role,rr.created_at,pr.referral_code,p1.phone_number AS referrer_phone,p2.phone_number AS referred_phone FROM referral_rewards rr JOIN player_referrals pr ON pr.id=rr.referral_id JOIN players p1 ON p1.id=rr.referrer_player_id JOIN players p2 ON p2.id=rr.referred_player_id ORDER BY rr.created_at DESC LIMIT 200`); res.json({rewards:r.rows.map(x=>({...x,id:String(x.id),depositAmountVC:Number(x.deposit_amount_vc),percentage:Number(x.percentage),rewardVC:Number(x.reward_vc),depositNumber:Number(x.deposit_number)}))}); }
  catch(err){console.error('Referral rewards report failed:',err.message);res.status(500).json({error:'Could not load referral rewards.'});}
 });
+
+router.get('/referral-tree', async (req,res)=>{
+ const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,40):'';
+ const status=['registered','qualified','rewarded','rejected','all'].includes(req.query.status)?req.query.status:'all';
+ try{const r=await getPool().query(`SELECT pr.id,pr.status,pr.created_at,pr.qualified_at,pr.referral_code,
+  a.id AS referrer_id,a.phone_number AS referrer_phone,b.id AS referred_id,b.phone_number AS referred_phone,
+  COALESCE((SELECT SUM(reward_vc) FROM referral_rewards rr WHERE rr.referral_id=pr.id),0)::bigint AS reward_vc
+  FROM player_referrals pr JOIN players a ON a.id=pr.referrer_player_id JOIN players b ON b.id=pr.referred_player_id
+  WHERE ($1='' OR a.phone_number ILIKE '%'||$1||'%' OR b.phone_number ILIKE '%'||$1||'%' OR a.id::text=$1 OR b.id::text=$1)
+  AND ($2='all' OR pr.status=$2) ORDER BY pr.created_at DESC LIMIT 500`,[search,status]);
+  res.json({referrals:r.rows.map(x=>({...x,id:String(x.id),referrer_id:String(x.referrer_id),referred_id:String(x.referred_id),reward_vc:Number(x.reward_vc)}))});
+ }catch(e){console.error('Referral tree failed:',e.message);res.status(500).json({error:'Could not load referral tree.'});}
+});
+router.get('/daily-reward-campaigns',async(_req,res)=>{try{const r=await getPool().query(`SELECT c.*,a.username AS updated_by, (SELECT COUNT(*) FROM daily_reward_claims cl WHERE cl.campaign_id=c.id)::int AS claims, (SELECT COALESCE(SUM(amount_vc),0) FROM daily_reward_claims cl WHERE cl.campaign_id=c.id)::bigint AS issued_vc FROM daily_reward_campaigns c LEFT JOIN administrators a ON a.id=c.updated_by_admin_id ORDER BY c.created_at DESC`);res.json({campaigns:r.rows.map(x=>({...x,id:String(x.id),amount_vc:Number(x.amount_vc),issued_vc:Number(x.issued_vc)}))});}catch(e){res.status(500).json({error:'Could not load reward campaigns.'});}});
+router.post('/daily-reward-campaigns/preview',async(req,res)=>{const amount=Number(req.body?.amountVC);if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return res.status(400).json({error:'Reward amount must be a whole number from 1 to 1,000,000 VC.'});try{const r=await getPool().query(`SELECT COUNT(*)::int AS eligible_players FROM players WHERE account_status='active'`);res.json({eligiblePlayers:r.rows[0].eligible_players,maximumPotentialLiabilityVC:r.rows[0].eligible_players*amount,estimateOnly:true,note:'Estimate assumes every active player claims once. It does not reserve or issue VC.'});}catch(e){res.status(500).json({error:'Could not estimate campaign.'});}});
+router.post('/daily-reward-campaigns',async(req,res)=>{const title=typeof req.body?.title==='string'?req.body.title.trim():'';const description=typeof req.body?.description==='string'?req.body.description.trim():'';const amount=Number(req.body?.amountVC),mult=Number(req.body?.wageringMultiplier??4),timezone=typeof req.body?.timezone==='string'?req.body.timezone:'Asia/Kolkata';const enabled=req.body?.enabled===true;if(!title||title.length>100||description.length>500||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!Number.isInteger(mult)||mult<0||mult>100)return res.status(400).json({error:'Check title, description, whole-number VC amount and wagering multiplier.'});try{new Intl.DateTimeFormat('en',{timeZone:timezone});}catch{return res.status(400).json({error:'Invalid IANA timezone.'});}const client=await getPool().connect();try{await client.query('BEGIN');if(enabled)await client.query('UPDATE daily_reward_campaigns SET enabled=FALSE,updated_at=NOW(),updated_by_admin_id=$1 WHERE enabled=TRUE',[req.session.adminId]);const r=await client.query(`INSERT INTO daily_reward_campaigns(title,description,amount_vc,wagering_multiplier,timezone,enabled,created_by_admin_id,updated_by_admin_id) VALUES($1,$2,$3,$4,$5,$6,$7,$7) RETURNING id`,[title,description,amount,mult,timezone,enabled,req.session.adminId]);await client.query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,'daily_reward_campaign_created',$3::jsonb)`,[req.session.adminId,req.session.adminUsername||'Administrator',JSON.stringify({campaignId:String(r.rows[0].id),title,amountVC:amount,multiplier:mult,timezone,enabled})]);await client.query('COMMIT');res.status(201).json({ok:true,id:String(r.rows[0].id),message:'Daily reward campaign created.'});}catch(e){await client.query('ROLLBACK');console.error('Campaign create failed:',e.message);res.status(500).json({error:'Could not create campaign.'});}finally{client.release();}});
+router.patch('/daily-reward-campaigns/:id/toggle',async(req,res)=>{if(!/^\d+$/.test(req.params.id))return res.status(400).json({error:'Invalid campaign.'});const enabled=req.body?.enabled===true;try{const r=await getPool().query(`UPDATE daily_reward_campaigns SET enabled=$1,updated_by_admin_id=$2,updated_at=NOW() WHERE id=$3 RETURNING id`,[enabled,req.session.adminId,req.params.id]);if(!r.rowCount)return res.status(404).json({error:'Campaign not found.'});await getPool().query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,details) VALUES($1,$2,'daily_reward_campaign_toggled',$3::jsonb)`,[req.session.adminId,req.session.adminUsername||'Administrator',JSON.stringify({campaignId:req.params.id,enabled})]);res.json({ok:true,enabled});}catch(e){res.status(500).json({error:'Could not update campaign.'});}});
 
 router.get('/deposits', async (req,res)=>{
  const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
