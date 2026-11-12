@@ -41,6 +41,8 @@ async function ensureGameSchema() {
     );
     CREATE INDEX IF NOT EXISTS idx_bets_player_created ON bets(player_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_bets_round ON bets(round_id);
+    CREATE TABLE IF NOT EXISTS game_operations_state (mode_seconds INTEGER PRIMARY KEY CHECK(mode_seconds IN(30,60,180,300)), paused BOOLEAN NOT NULL DEFAULT FALSE, reason VARCHAR(250), updated_by_admin_id BIGINT REFERENCES administrators(id), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+    INSERT INTO game_operations_state(mode_seconds) SELECT unnest(ARRAY[30,60,180,300]) ON CONFLICT DO NOTHING;
     ALTER TABLE coin_transactions ADD COLUMN IF NOT EXISTS bet_id BIGINT REFERENCES bets(id);
   `);
   await ensureWalletAccountingSchema(db);
