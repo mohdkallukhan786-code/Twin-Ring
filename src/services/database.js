@@ -217,4 +217,29 @@ async function getDatabaseStatus() {
   }
 }
 
-module.exports = { getPool, getDatabaseStatus, ensureAuthSchema, ensurePhase3Schema, ensureReferralSchema, ensurePasswordRecoverySchema };
+
+let dailyRewardSchemaPromise;
+async function ensureDailyRewardSchema() {
+  const db=getPool(); if(!db) throw new Error("DATABASE_URL is not configured");
+  if(!dailyRewardSchemaPromise){ dailyRewardSchemaPromise=db.query(`
+    CREATE TABLE IF NOT EXISTS daily_reward_campaigns (
+      id BIGSERIAL PRIMARY KEY, title VARCHAR(100) NOT NULL, description VARCHAR(500) NOT NULL DEFAULT '',
+      amount_vc BIGINT NOT NULL CHECK(amount_vc BETWEEN 1 AND 1000000),
+      wagering_multiplier SMALLINT NOT NULL DEFAULT 4 CHECK(wagering_multiplier BETWEEN 0 AND 100),
+      timezone VARCHAR(64) NOT NULL DEFAULT 'Asia/Kolkata', enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      starts_at TIMESTAMPTZ, ends_at TIMESTAMPTZ, created_by_admin_id BIGINT REFERENCES administrators(id),
+      updated_by_admin_id BIGINT REFERENCES administrators(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS daily_reward_campaigns_active_idx ON daily_reward_campaigns(enabled,starts_at,ends_at);
+    CREATE TABLE IF NOT EXISTS daily_reward_claims (
+      id BIGSERIAL PRIMARY KEY, campaign_id BIGINT NOT NULL REFERENCES daily_reward_campaigns(id),
+      player_id BIGINT NOT NULL REFERENCES players(id), claim_date DATE NOT NULL, amount_vc BIGINT NOT NULL CHECK(amount_vc>0),
+      wallet_source_id BIGINT REFERENCES wallet_sources(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(campaign_id,player_id,claim_date)
+    );
+    CREATE INDEX IF NOT EXISTS daily_reward_claims_player_date_idx ON daily_reward_claims(player_id,claim_date DESC);
+  `).catch(e=>{dailyRewardSchemaPromise=null;throw e;}); }
+  await dailyRewardSchemaPromise;
+}
+
+module.exports = { getPool, getDatabaseStatus, ensureAuthSchema, ensurePhase3Schema, ensureReferralSchema, ensurePasswordRecoverySchema, ensureDailyRewardSchema };
