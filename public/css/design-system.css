@@ -169,3 +169,5 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   :root { --wg-space-page: 12px; }
   .wg-dialog { border-radius: var(--wg-radius-lg); }
 }
+/* WIN&Go player lobby additions */
+:root{--wingo-bg:#101010;--wingo-panel:#242424;--wingo-gold:#d8ad50;--wingo-gold-light:#ffe49a;--wingo-text:#f7f4ed;--wingo-muted:#aaa49a;--wingo-radius:15px}
