@@ -493,12 +493,53 @@ router.put('/deposit-instructions', async (req,res)=>{
  }catch(err){console.error('Admin deposit instructions update failed:',err.message);res.status(500).json({error:'Could not save deposit instructions.'});}
 });
 
+// Decrypt bank details only on an authenticated Finance admin request. Never include
+// full account numbers in the general withdrawal-list response.
+let adminBankSchemaPromise;
+async function ensureAdminBankSchema(){
+ if(!adminBankSchemaPromise){adminBankSchemaPromise=(async()=>{await getPool().query(`
+  CREATE TABLE IF NOT EXISTS player_bank_accounts (
+   player_id BIGINT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+   account_holder VARCHAR(120) NOT NULL, bank_name VARCHAR(120) NOT NULL,
+   account_number_ciphertext BYTEA NOT NULL,
+   encryption_iv BYTEA NOT NULL CHECK(octet_length(encryption_iv)=12),
+   encryption_tag BYTEA NOT NULL CHECK(octet_length(encryption_tag)=16),
+   account_last4 CHAR(4) NOT NULL, ifsc_code CHAR(11) NOT NULL,
+   account_type VARCHAR(10) NOT NULL CHECK(account_type IN ('savings','current')),
+   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);})().catch(e=>{adminBankSchemaPromise=null;throw e;});}
+ await adminBankSchemaPromise;
+}
+function adminBankKey(){const key=process.env.BANK_DETAILS_ENCRYPTION_KEY||'';if(!/^[a-f0-9]{64}$/i.test(key))throw new Error('Bank details encryption is not configured.');return Buffer.from(key,'hex');}
+function decryptPlayerBankAccount(row){const decipher=crypto.createDecipheriv('aes-256-gcm',adminBankKey(),row.encryption_iv);decipher.setAuthTag(row.encryption_tag);return Buffer.concat([decipher.update(row.account_number_ciphertext),decipher.final()]).toString('utf8');}
+
 // Withdrawal request listing for Finance. Requests are shown independently from deposits and legacy requests.
 router.get('/withdrawals', async (req,res)=>{
  const status=['pending','approved','rejected','all'].includes(req.query.status)?req.query.status:'pending';
  const search=typeof req.query.search==='string'?req.query.search.trim().slice(0,40):'';
- try{const r=await getPool().query(`SELECT w.id,w.player_id,p.phone_number,w.amount_vc,w.status,w.admin_note,w.created_at,w.reviewed_at,w.bank_account_holder,w.bank_name,CASE WHEN w.bank_account_number IS NULL THEN NULL ELSE '••••'||RIGHT(w.bank_account_number,4) END AS bank_account_number,w.bank_ifsc_code,w.bank_account_type,w.payout_status,w.payout_reference FROM withdrawal_requests w JOIN players p ON p.id=w.player_id WHERE ($1='all' OR w.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR w.id::text=$2) ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({withdrawals:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}
+ try{await ensureAdminBankSchema();const r=await getPool().query(`SELECT w.id,w.player_id,p.phone_number,w.amount_vc,w.status,w.admin_note,w.created_at,w.reviewed_at,COALESCE(CASE WHEN w.bank_account_number IS NULL THEN NULL ELSE '••••'||RIGHT(w.bank_account_number,4) END,'••••'||ba.account_last4) AS bank_account_number,w.payout_status,w.payout_reference FROM withdrawal_requests w JOIN players p ON p.id=w.player_id LEFT JOIN player_bank_accounts ba ON ba.player_id=w.player_id WHERE ($1='all' OR w.status=$1) AND ($2='' OR p.phone_number ILIKE $3 OR w.id::text=$2) ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,[status,search,`%${search}%`]);res.json({withdrawals:r.rows.map(x=>({...x,id:String(x.id),playerId:String(x.player_id),amountVC:Number(x.amount_vc)}))});}
  catch(err){console.error('Admin withdrawals load failed:',err.message);res.status(500).json({error:'Could not load withdrawal requests.'});}
+});
+
+router.get('/withdrawals/:id/bank-details', async (req,res)=>{
+ const id=String(req.params.id||'');if(!/^\d+$/.test(id))return res.status(400).json({error:'Invalid withdrawal request.'});
+ res.set('Cache-Control','no-store, private');res.set('Pragma','no-cache');
+ try{
+  await ensureAdminBankSchema();
+  const request=await getPool().query('SELECT id,player_id FROM withdrawal_requests WHERE id=$1',[id]);
+  if(!request.rowCount)return res.status(404).json({error:'Withdrawal request not found.'});
+  const playerId=request.rows[0].player_id;
+  const saved=await getPool().query(`SELECT account_holder,bank_name,account_number_ciphertext,encryption_iv,encryption_tag,ifsc_code,account_type,updated_at FROM player_bank_accounts WHERE player_id=$1`,[playerId]);
+  let details,source='saved_player_bank_account';
+  if(saved.rowCount){const row=saved.rows[0];details={accountHolder:row.account_holder,bankName:row.bank_name,accountNumber:decryptPlayerBankAccount(row),ifscCode:row.ifsc_code,accountType:row.account_type,updatedAt:row.updated_at};}
+  else{
+   const legacy=await getPool().query(`SELECT bank_account_holder,bank_name,bank_account_number,bank_ifsc_code,bank_account_type FROM withdrawal_requests WHERE id=$1`,[id]);
+   const row=legacy.rows[0];if(!row||!row.bank_account_number)return res.status(404).json({error:'No bank details are saved for this player or withdrawal.'});
+   details={accountHolder:row.bank_account_holder,bankName:row.bank_name,accountNumber:String(row.bank_account_number),ifscCode:row.bank_ifsc_code,accountType:row.bank_account_type};source='legacy_withdrawal_snapshot';
+  }
+  await getPool().query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,request_id,player_id,details) VALUES($1,$2,'withdrawal_bank_details_viewed',$3,$4,$5::jsonb)`,[req.adminRecord.id,req.adminRecord.username,id,playerId,JSON.stringify({source,accountLast4:String(details.accountNumber).slice(-4)})]);
+  res.json({ok:true,withdrawalId:id,playerId:String(playerId),bankDetails:details});
+ }catch(err){console.error('Admin bank detail access failed:',err.message);res.status(503).json({error:err.message.includes('encryption')?'Bank details are unavailable. Check the encryption key configuration.':'Could not securely retrieve bank details.'});}
 });
 
 router.patch('/withdrawals/:id/payout', async (req,res)=>{
