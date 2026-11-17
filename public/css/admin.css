@@ -78,3 +78,8 @@ button:active{transform:translateY(1px)}
 .wallet-adjustment-form input,.wallet-adjustment-form select,.wallet-adjustment-form textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid #303847;border-radius:9px;background:#11151d;color:#fff}
 .wallet-adjustment-form button,.wallet-adjustment-form #walletAdjustmentStatus{grid-column:1/-1}
 @media(max-width:640px){.wallet-adjustment-form{grid-template-columns:1fr}.wallet-adjustment-form label:has(textarea){grid-column:auto}}
+
+/* Finance-only player bank details panel */
+.player-bank-details{margin-top:12px;padding:12px;border:1px solid var(--border-color,rgba(180,150,95,.35));border-radius:10px;overflow-wrap:anywhere}
+.player-bank-details p{margin:7px 0}
+.bank-account-number{font-weight:700;letter-spacing:.04em;user-select:text}
