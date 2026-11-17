@@ -6,7 +6,6 @@ const { getPool, ensurePhase3Schema, ensureReferralSchema, ensurePasswordRecover
 const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
 const { ensureWalletAdjustmentSchema, createAdjustment, reverseAdjustment } = require("../services/wallet-adjustments");
 const { ensureWithdrawalSchema } = require("../services/withdrawal-schema");
-const { ensureBankAccountSchema, decryptBankAccount } = require("../services/bank-account-security");
 const { sendAdminMail } = require("../services/mailer");
 const { ensureAgentSchema } = require("../services/agent-management");
 const { getAgentReport } = require("../services/agent-reports");
@@ -93,7 +92,6 @@ function requirePermission(req,res,next){
   if(req.adminRecord?.is_owner===true||req.adminRecord?.permissions?.includes("finance"))return next();
   return res.status(403).json({error:"Finance permission is required for wallet adjustments."});
  }
- else if(/^\/players\/\d+\/bank-details$/.test(p))needed="finance";
  else if(p==="/players"||p.startsWith("/players/")||p.startsWith("/feedback"))needed="players";
  else if(p==="/transactions")needed="reports";
  else if(p==="/adjustments")needed="finance";
@@ -378,34 +376,6 @@ router.get("/players/:id",async(req,res)=>{
 });
 // Player Centre: controlled profile editing. Only phone number is editable here.
 router.patch('/players/:id/profile',async(req,res)=>{const id=String(req.params.id||'');let phone=typeof req.body?.phoneNumber==='string'?req.body.phoneNumber.trim().replace(/[\s().-]/g,''):'';if(/^\d{10}$/.test(phone))phone='+91'+phone;else if(/^91\d{10}$/.test(phone))phone='+'+phone;if(!/^\+[1-9]\d{7,14}$/.test(phone))return res.status(400).json({error:'Enter a valid international phone number.'});if(!/^\d+$/.test(id))return res.status(400).json({error:'Invalid player ID.'});const c=await getPool().connect();try{await c.query('BEGIN');const old=await c.query('SELECT phone_number FROM players WHERE id=$1 FOR UPDATE',[id]);if(!old.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'Player not found.'});}await c.query('UPDATE players SET phone_number=$1,updated_at=NOW() WHERE id=$2',[phone,id]);await c.query("INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details) VALUES($1,$2,'player_profile_updated',$3,$4::jsonb)",[req.adminRecord.id,req.adminRecord.username,id,JSON.stringify({changedField:'phone_number',previousValue:old.rows[0].phone_number,newValue:phone})]);await c.query('COMMIT');res.json({ok:true,message:'Player phone number updated.'});}catch(e){try{await c.query('ROLLBACK')}catch{}if(e.code==='23505')return res.status(409).json({error:'That phone number is already registered.'});console.error('Admin player edit failed:',e.message);res.status(500).json({error:'Could not update player profile.'});}finally{c.release();}});
-router.get('/players/:id/bank-details', async (req,res)=>{
- const playerId=String(req.params.id||'');
- if(!/^\d+$/.test(playerId))return res.status(400).json({error:'Invalid player ID.'});
- res.set('Cache-Control','no-store, private');res.set('Pragma','no-cache');
- try{
-  await ensureAdminBankSchema();
-  const r=await getPool().query(`SELECT account_holder,bank_name,account_number_ciphertext,encryption_iv,encryption_tag,account_last4,ifsc_code,account_type,updated_at
-    FROM player_bank_accounts WHERE player_id=$1`,[playerId]);
-  if(!r.rowCount)return res.status(404).json({error:'No bank details are saved for this player.'});
-  const row=r.rows[0];
-  const details={
-   accountHolder:row.account_holder,
-   bankName:row.bank_name,
-   accountNumber:decryptBankAccount(row),
-   ifscCode:row.ifsc_code,
-   accountType:row.account_type,
-   updatedAt:row.updated_at
-  };
-  await getPool().query(`INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details)
-    VALUES($1,$2,'player_bank_details_viewed',$3,$4::jsonb)`,
-    [req.adminRecord.id,req.adminRecord.username,playerId,JSON.stringify({accountLast4:String(details.accountNumber).slice(-4),source:'player_profile'})]);
-  res.json({ok:true,playerId,bankDetails:details});
- }catch(err){
-  console.error('Admin player bank detail access failed:',err.message);
-  res.status(503).json({error:err.message.includes('encryption')?'Bank details are unavailable. Check the encryption key configuration.':'Could not securely retrieve bank details.'});
- }
-});
-
 router.get('/players/:id/notes',async(req,res)=>{if(!/^\d+$/.test(String(req.params.id)))return res.status(400).json({error:'Invalid player ID.'});try{const r=await getPool().query('SELECT id,admin_username,note,created_at FROM player_admin_notes WHERE player_id=$1 ORDER BY created_at DESC LIMIT 100',[req.params.id]);res.json({notes:r.rows.map(x=>({...x,id:String(x.id)}))});}catch(e){res.status(500).json({error:'Could not load admin notes.'});}});
 router.post('/players/:id/notes',async(req,res)=>{const note=typeof req.body?.note==='string'?req.body.note.trim():'';if(!/^\d+$/.test(String(req.params.id))||note.length<1||note.length>2000)return res.status(400).json({error:'Enter a note of 1–2,000 characters.'});try{const p=await getPool().query('SELECT 1 FROM players WHERE id=$1',[req.params.id]);if(!p.rowCount)return res.status(404).json({error:'Player not found.'});const r=await getPool().query('INSERT INTO player_admin_notes(player_id,admin_id,admin_username,note) VALUES($1,$2,$3,$4) RETURNING id,admin_username,note,created_at',[req.params.id,req.adminRecord.id,req.adminRecord.username,note]);await getPool().query("INSERT INTO admin_audit_log(admin_id,admin_username,action,player_id,details) VALUES($1,$2,'player_admin_note_added',$3,$4::jsonb)",[req.adminRecord.id,req.adminRecord.username,req.params.id,JSON.stringify({noteId:String(r.rows[0].id)})]);res.status(201).json({ok:true,note:{...r.rows[0],id:String(r.rows[0].id)}});}catch(e){console.error('Player note failed:',e.message);res.status(500).json({error:'Could not save admin note.'});}});
 router.get('/players/:id/activity',async(req,res)=>{if(!/^\d+$/.test(String(req.params.id)))return res.status(400).json({error:'Invalid player ID.'});try{const r=await getPool().query(`SELECT * FROM (
@@ -523,10 +493,56 @@ router.put('/deposit-instructions', async (req,res)=>{
  }catch(err){console.error('Admin deposit instructions update failed:',err.message);res.status(500).json({error:'Could not save deposit instructions.'});}
 });
 
-// Full bank details are returned only from dedicated Finance-protected endpoints.
-async function ensureAdminBankSchema() {
- await ensureBankAccountSchema(getPool());
+// Decrypt bank details only on an authenticated Finance admin request. Never include
+// full account numbers in the general withdrawal-list response.
+let adminBankSchemaPromise;
+async function ensureAdminBankSchema(){
+ if(!adminBankSchemaPromise){adminBankSchemaPromise=(async()=>{await getPool().query(`
+    CREATE TABLE IF NOT EXISTS player_bank_accounts (
+      player_id BIGINT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      account_holder VARCHAR(120),
+      bank_name VARCHAR(120),
+      account_number_ciphertext BYTEA,
+      encryption_iv BYTEA,
+      encryption_tag BYTEA,
+      account_last4 CHAR(4),
+      ifsc_code CHAR(11),
+      account_type VARCHAR(10),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    -- Upgrade installations that still have the legacy plaintext account_number
+    -- column. Keep the column/data for compatibility, but it must not block
+    -- inserts that now store the account number as authenticated ciphertext.
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS account_holder VARCHAR(120);
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS bank_name VARCHAR(120);
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS account_number_ciphertext BYTEA;
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS encryption_iv BYTEA;
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS encryption_tag BYTEA;
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS account_last4 CHAR(4);
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS ifsc_code CHAR(11);
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS account_type VARCHAR(10);
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    ALTER TABLE player_bank_accounts ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+    DO $bank_schema_migration$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'player_bank_accounts'
+          AND column_name = 'account_number'
+      ) THEN
+        ALTER TABLE player_bank_accounts ALTER COLUMN account_number DROP NOT NULL;
+      END IF;
+    END
+    $bank_schema_migration$;
+`);})().catch(e=>{adminBankSchemaPromise=null;throw e;});}
+ await adminBankSchemaPromise;
 }
+function adminBankKey(){const key=process.env.BANK_DETAILS_ENCRYPTION_KEY||'';if(!/^[a-f0-9]{64}$/i.test(key))throw new Error('Bank details encryption is not configured.');return Buffer.from(key,'hex');}
+function decryptPlayerBankAccount(row){const decipher=crypto.createDecipheriv('aes-256-gcm',adminBankKey(),row.encryption_iv);decipher.setAuthTag(row.encryption_tag);return Buffer.concat([decipher.update(row.account_number_ciphertext),decipher.final()]).toString('utf8');}
 
 // Withdrawal request listing for Finance. Requests are shown independently from deposits and legacy requests.
 router.get('/withdrawals', async (req,res)=>{
@@ -546,7 +562,7 @@ router.get('/withdrawals/:id/bank-details', async (req,res)=>{
   const playerId=request.rows[0].player_id;
   const saved=await getPool().query(`SELECT account_holder,bank_name,account_number_ciphertext,encryption_iv,encryption_tag,ifsc_code,account_type,updated_at FROM player_bank_accounts WHERE player_id=$1`,[playerId]);
   let details,source='saved_player_bank_account';
-  if(saved.rowCount){const row=saved.rows[0];details={accountHolder:row.account_holder,bankName:row.bank_name,accountNumber:decryptBankAccount(row),ifscCode:row.ifsc_code,accountType:row.account_type,updatedAt:row.updated_at};}
+  if(saved.rowCount){const row=saved.rows[0];details={accountHolder:row.account_holder,bankName:row.bank_name,accountNumber:decryptPlayerBankAccount(row),ifscCode:row.ifsc_code,accountType:row.account_type,updatedAt:row.updated_at};}
   else{
    const legacy=await getPool().query(`SELECT bank_account_holder,bank_name,bank_account_number,bank_ifsc_code,bank_account_type FROM withdrawal_requests WHERE id=$1`,[id]);
    const row=legacy.rows[0];if(!row||!row.bank_account_number)return res.status(404).json({error:'No bank details are saved for this player or withdrawal.'});
