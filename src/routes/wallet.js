@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const { getPool, ensurePhase3Schema } = require("../services/database");
 const { ensureWalletAccountingSchema } = require("../services/wallet-accounting");
+const { ensureBankAccountSchema, encryptBankAccount } = require("../services/bank-account-security");
 
 let depositSchemaReady;
 async function ensureDepositSchema() {
@@ -200,41 +201,9 @@ router.post("/withdrawals", async (req,res)=>{
 
 
 
-// Bank details are encrypted at rest with AES-256-GCM. Configure a dedicated
-// 32-byte key as BANK_DETAILS_ENCRYPTION_KEY (64 hex characters).
-const crypto = require('crypto');
-function bankEncryptionKey(){
-  const raw=process.env.BANK_DETAILS_ENCRYPTION_KEY||'';
-  if(!/^[a-f0-9]{64}$/i.test(raw)) throw new Error('Bank details encryption is not configured. Set BANK_DETAILS_ENCRYPTION_KEY to 32 random bytes encoded as 64 hex characters.');
-  return Buffer.from(raw,'hex');
-}
-function encryptBankValue(value){
-  const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',bankEncryptionKey(),iv);
-  const encrypted=Buffer.concat([cipher.update(value,'utf8'),cipher.final()]);
-  return {iv,tag:cipher.getAuthTag(),data:encrypted};
-}
-function decryptBankValue(row){
-  const decipher=crypto.createDecipheriv('aes-256-gcm',bankEncryptionKey(),row.encryption_iv);
-  decipher.setAuthTag(row.encryption_tag);
-  return Buffer.concat([decipher.update(row.account_number_ciphertext),decipher.final()]).toString('utf8');
-}
-let bankSchemaReady;
-async function ensureBankSchema(){
-  if(!bankSchemaReady){bankSchemaReady=(async()=>{await getPool().query(`
-    CREATE TABLE IF NOT EXISTS player_bank_accounts (
-      player_id BIGINT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
-      account_holder VARCHAR(120) NOT NULL,
-      bank_name VARCHAR(120) NOT NULL,
-      account_number_ciphertext BYTEA NOT NULL,
-      encryption_iv BYTEA NOT NULL CHECK(octet_length(encryption_iv)=12),
-      encryption_tag BYTEA NOT NULL CHECK(octet_length(encryption_tag)=16),
-      account_last4 CHAR(4) NOT NULL,
-      ifsc_code CHAR(11) NOT NULL,
-      account_type VARCHAR(10) NOT NULL CHECK(account_type IN ('savings','current')),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )`);})().catch(e=>{bankSchemaReady=null;throw e;});}
-  await bankSchemaReady;
+// Bank schema is migrated additively so older deployments are repaired safely.
+async function ensureBankSchema() {
+  await ensureBankAccountSchema(getPool());
 }
 router.get('/bank-account',async(req,res)=>{
   try{await ensureBankSchema();const r=await getPool().query(`SELECT account_holder,bank_name,account_last4,ifsc_code,account_type,updated_at FROM player_bank_accounts WHERE player_id=$1`,[req.session.playerId]);
@@ -253,9 +222,9 @@ router.put('/bank-account',async(req,res)=>{
   if(!/^\d{9,18}$/.test(account)||account!==confirm)return res.status(400).json({error:'Account numbers must match and contain 9–18 digits.'});
   if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc))return res.status(400).json({error:'Enter a valid 11-character IFSC code.'});
   if(!['savings','current'].includes(type))return res.status(400).json({error:'Choose a valid account type.'});
-  try{await ensureBankSchema();const enc=encryptBankValue(account);
+  try{await ensureBankSchema();const enc=encryptBankAccount(account);
     await getPool().query(`INSERT INTO player_bank_accounts(player_id,account_holder,bank_name,account_number_ciphertext,encryption_iv,encryption_tag,account_last4,ifsc_code,account_type)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(player_id) DO UPDATE SET account_holder=EXCLUDED.account_holder,bank_name=EXCLUDED.bank_name,account_number_ciphertext=EXCLUDED.account_number_ciphertext,encryption_iv=EXCLUDED.encryption_iv,encryption_tag=EXCLUDED.encryption_tag,account_last4=EXCLUDED.account_last4,ifsc_code=EXCLUDED.ifsc_code,account_type=EXCLUDED.account_type,updated_at=NOW()`,[req.session.playerId,holder,bank,enc.data,enc.iv,enc.tag,account.slice(-4),ifsc,type]);
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(player_id) DO UPDATE SET account_holder=EXCLUDED.account_holder,bank_name=EXCLUDED.bank_name,account_number_ciphertext=EXCLUDED.account_number_ciphertext,encryption_iv=EXCLUDED.encryption_iv,encryption_tag=EXCLUDED.encryption_tag,account_last4=EXCLUDED.account_last4,ifsc_code=EXCLUDED.ifsc_code,account_type=EXCLUDED.account_type,updated_at=NOW()`,[req.session.playerId,holder,bank,enc.ciphertext,enc.iv,enc.tag,account.slice(-4),ifsc,type]);
     res.set('Cache-Control','no-store').json({ok:true,bankAccount:{accountHolder:holder,bankName:bank,maskedAccountNumber:'•••• '+account.slice(-4),last4:account.slice(-4),ifscCode:ifsc,accountType:type}});
   }catch(e){console.error('Bank account save failed:',e.message);res.status(503).json({error:e.message.includes('BANK_DETAILS_ENCRYPTION_KEY')?e.message:'Could not securely save bank details.'});}
 });
