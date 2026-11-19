@@ -37,6 +37,19 @@ async function ensureAdminDepositSchema(){
   ALTER TABLE deposit_requests ADD COLUMN IF NOT EXISTS admin_id BIGINT REFERENCES administrators(id);
   CREATE INDEX IF NOT EXISTS deposit_requests_status_created_idx ON deposit_requests(status,created_at DESC);
   CREATE INDEX IF NOT EXISTS deposit_requests_player_created_idx ON deposit_requests(player_id,created_at DESC);
+  -- Keep the wallet available if older data already contains duplicate active UTRs.
+  DO $$ BEGIN
+    IF NOT EXISTS (
+      SELECT 1 FROM deposit_requests
+      WHERE status IN ('pending','approved')
+      GROUP BY lower(btrim(utr)) HAVING COUNT(*) > 1
+    ) THEN
+      CREATE UNIQUE INDEX IF NOT EXISTS deposit_requests_utr_active_uq
+        ON deposit_requests (lower(btrim(utr))) WHERE status IN ('pending','approved');
+    ELSE
+      RAISE WARNING 'Duplicate active deposit UTRs exist; database unique index was not created. Resolve duplicates and restart the service.';
+    END IF;
+  END $$;
   INSERT INTO app_settings(setting_key,setting_value) VALUES('deposit_instructions',to_jsonb('Please follow the deposit instructions provided by the administrator. Deposits are manually verified.'::text)) ON CONFLICT(setting_key) DO NOTHING;`);
   await ensureWithdrawalSchema(db);
   await ensurePlayerCentreSchema();
@@ -714,9 +727,9 @@ router.post('/deposits/:id/review', async (req,res)=>{
    credited=Number(row.amount_vc)+bonus;
    const updated=await client.query('UPDATE players SET balance_vc=balance_vc+$1,updated_at=NOW() WHERE id=$2 RETURNING balance_vc',[credited,row.player_id]);
    balanceAfter=Number(updated.rows[0].balance_vc);
-   // Source accounting: principal has 1x wagering; promotional bonus has 4x.
+   // Source accounting: deposit principal has 2x wagering; promotional bonus has 4x.
    await client.query(`INSERT INTO wallet_sources(player_id,source_type,original_vc,remaining_vc,wagering_required_vc,reference_type,reference_id)
-    VALUES($1,'deposit',$2,$2,$2,'deposit',$3)`,[row.player_id,row.amount_vc,row.id]);
+    VALUES($1,'deposit',$2,$2,$3,'deposit',$4)`,[row.player_id,row.amount_vc,Number(row.amount_vc)*2,row.id]);
    if(bonus>0)await client.query(`INSERT INTO wallet_sources(player_id,source_type,original_vc,remaining_vc,wagering_required_vc,reference_type,reference_id)
     VALUES($1,'bonus',$2,$2,$3,'deposit_bonus',$4)`,[row.player_id,bonus,bonus*4,row.id]);
    await client.query(`INSERT INTO coin_transactions(player_id,amount_vc,balance_after_vc,transaction_type,created_by_admin_id,idempotency_key)

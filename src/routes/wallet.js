@@ -25,6 +25,19 @@ async function ensureDepositSchema() {
         );
         CREATE INDEX IF NOT EXISTS deposit_requests_player_created_idx ON deposit_requests(player_id,created_at DESC);
         CREATE INDEX IF NOT EXISTS deposit_requests_status_created_idx ON deposit_requests(status,created_at DESC);
+        -- Keep the wallet available if older data already contains duplicate active UTRs.
+        DO $$ BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM deposit_requests
+            WHERE status IN ('pending','approved')
+            GROUP BY lower(btrim(utr)) HAVING COUNT(*) > 1
+          ) THEN
+            CREATE UNIQUE INDEX IF NOT EXISTS deposit_requests_utr_active_uq
+              ON deposit_requests (lower(btrim(utr))) WHERE status IN ('pending','approved');
+          ELSE
+            RAISE WARNING 'Duplicate active deposit UTRs exist; database unique index was not created. Resolve duplicates and restart the service.';
+          END IF;
+        END $$;
         CREATE TABLE IF NOT EXISTS withdrawal_requests (
           id BIGSERIAL PRIMARY KEY,
           player_id BIGINT NOT NULL REFERENCES players(id),
