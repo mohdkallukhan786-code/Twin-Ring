@@ -1,0 +1,2 @@
+/* Shared WinGo design tokens. Layouts and page-specific styles remain in their own files. */
+:root{--wg-bg:#101010;--wg-panel:#1b1b1b;--wg-gold:#e5bd62;--wg-gold-soft:#f4d78b;--wg-text:#f7f4ee;--wg-muted:#929292;--wg-line:#303030;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6}
