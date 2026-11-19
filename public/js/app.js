@@ -31,10 +31,10 @@
  function setBalance(value){if(Number.isFinite(Number(value)))$('balanceValue').textContent=Number(value).toLocaleString('en-IN');}
  function renderTimer(){
   if(!currentRound)return;
-  const left=Math.max(0,Math.ceil((new Date(currentRound.bettingClosesAt||currentRound.closesAt).getTime()-Date.now())/1000));
+  const left=Math.max(0,Math.ceil((new Date(currentRound.closesAt).getTime()-Date.now())/1000));
   const m=String(Math.floor(left/60)).padStart(2,'0'),s=String(left%60).padStart(2,'0');
   $('timerValue').innerHTML=`<span>${m[0]}</span><span>${m[1]}</span><i>:</i><span>${s[0]}</span><span>${s[1]}</span>`;
-  $('timerCaption').textContent=left>0?'BETTING CLOSES IN':'DRAW WAIT';
+  $('timerCaption').textContent=left>5?'BETTING OPEN':'BETTING CLOSED · DRAW WAIT';
   $('timerCaption').style.color=left<=5?'#ff6464':'';
   $('periodId').textContent=currentRound.periodId;
   $('timerNote')?.replaceChildren(document.createTextNode(currentRound.status==='settled'?'Result settled':'Server timed')); 
