@@ -16,73 +16,24 @@
 @media(prefers-reduced-motion:no-preference){.wg-game button,.wg-header a{transition:transform .16s ease,filter .16s ease,border-color .16s ease}.wg-game button:active{transform:scale(.985);filter:brightness(1.08)}.wg-modes .mode:hover,.number-ball:hover{border-color:#d9b66a88}.wg-number-grid .number-ball.selected{animation:selection-pop .18s ease-out}@keyframes selection-pop{from{transform:scale(.92)}to{transform:scale(1)}}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
-/* UI Fix 02 — improve touch targets and prevent compressed stake controls on phones. */
+/* On-demand stake ticket: keep the play surface focused on outcome choices. */
+.stake-popup-backdrop{position:fixed;inset:0;z-index:1300;display:grid;place-items:end center;padding:14px;background:#05080bdc;backdrop-filter:blur(8px)}
+.stake-popup-backdrop[hidden]{display:none}
+.stake-popup{position:relative;width:min(100%,460px);max-height:min(88dvh,760px);overflow-y:auto;padding:25px 20px max(20px,env(safe-area-inset-bottom));border:1px solid #d9b66a70;border-radius:23px;background:radial-gradient(circle at 100% 0,#59482a55,transparent 34%),linear-gradient(155deg,#30383b,#1b2226 76%);box-shadow:0 28px 90px #000b;animation:stake-sheet-in .2s ease-out}
+.stake-popup-close{position:absolute;right:14px;top:12px;width:36px;height:36px;border:1px solid #ffffff20;border-radius:11px;background:#ffffff0a;color:#eee5d2;font-size:25px;cursor:pointer}
+.stake-popup-heading{padding-right:38px;margin-bottom:18px}.stake-popup-heading h2{margin:5px 0 4px;font-size:22px;letter-spacing:-.5px}.stake-popup-heading p{margin:0;color:#b7c0bd;font-size:12px}
+.stake-popup .wg-extra-stake{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:0}.stake-popup .wg-extra-stake>span{grid-column:1/-1;min-width:0;color:#c0c8c2;font-size:11px}.stake-popup .wg-extra-stake button{min-height:43px;border-radius:10px;font-size:13px}
+.stake-custom-label{display:block;margin:16px 0 7px;color:#c0c8c2;font-size:11px;font-weight:750}.stake-custom-input{width:100%;height:48px;padding:0 14px;border:1px solid #d9b66a66;border-radius:11px;outline:none;background:#11191d;color:#f7e6bd;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.stake-custom-input:focus{border-color:#f0d99b;box-shadow:0 0 0 3px #d9b66a20}.stake-popup .wg-stakes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:16px}.stake-popup .wg-stakes>span{grid-column:1/-1;min-width:0;color:#c0c8c2;font-size:11px}.stake-popup .wg-stakes button{min-height:39px;border-radius:9px;font-size:12px}
+.stake-popup .wg-quantity{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;padding:13px 0 0}.stake-popup .wg-quantity>span{min-width:0;color:#c0c8c2}.stake-popup .quantity-stepper button{width:37px;height:37px}.stake-popup .wg-quantity>b{font-size:11px}.stake-popup .wg-agree{margin:16px 0 13px;font-size:11px}.stake-popup-actions{display:grid;grid-template-columns:.75fr 1.4fr;gap:9px}.stake-popup-actions button{min-height:49px;border:1px solid #ffffff20;border-radius:12px;background:#303a3e;color:#e4e8e1;font-size:13px;font-weight:800}.stake-popup-actions #confirmButton{border-color:#f0d99b;background:linear-gradient(115deg,#f1dca5,#c39a50);color:#282113;box-shadow:0 7px 22px #c49a5030}.stake-popup-actions #confirmButton span{margin-left:7px;font-size:17px}.stake-popup-actions button:disabled{opacity:.55;cursor:not-allowed}
+@keyframes stake-sheet-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:700px){.stake-popup-backdrop{place-items:center}.stake-popup{border-radius:23px}}
+@media(max-width:380px){.stake-popup{padding:23px 15px max(16px,env(safe-area-inset-bottom))}.stake-popup .wg-stakes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.stake-popup{animation:none}}
+
+/* Retain the mobile touch-target improvements from the previous UI patch. */
 @media (max-width: 600px) {
-  .wg-header-actions a,
-  .wg-header-actions button,
-  .wg-back,
-  .refresh-balance {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .wg-extra-stake,
-  .wg-stakes {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .wg-extra-stake > span,
-  .wg-stakes > span {
-    grid-column: 1 / -1;
-    min-width: 0;
-    padding-bottom: 1px;
-  }
-
-  .wg-stakes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .wg-extra-stake button,
-  .wg-stakes button {
-    width: 100%;
-    min-height: 44px;
-    padding: 0 8px;
-    font-size: 12px;
-  }
-
-  .quantity-stepper {
-    gap: 12px;
-  }
-
-  .quantity-stepper button {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    font-size: 21px;
-  }
-
-  .wg-history .tab {
-    min-height: 44px;
-    padding: 8px 5px;
-  }
-
-  .random-btn {
-    min-height: 40px;
-    padding: 8px 10px;
-  }
-}
-
-@media (max-width: 360px) {
-  .wg-extra-stake {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wg-stakes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .wg-header-actions a,.wg-header-actions button,.wg-back,.refresh-balance{width:44px;height:44px;min-width:44px;min-height:44px}
+  .wg-history .tab{min-height:44px;padding:8px 5px}
+  .stake-popup .wg-extra-stake button,.stake-popup .wg-stakes button{min-height:44px}
+  .stake-popup .quantity-stepper button{width:44px;height:44px;min-width:44px;min-height:44px}
 }
