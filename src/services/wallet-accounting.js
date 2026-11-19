@@ -1,5 +1,5 @@
 // Source-based virtual coin accounting. All amounts are integer VC.
-const REQUIREMENT_MULTIPLIERS = Object.freeze({ deposit: 1, admin: 2, bonus: 4, referral: 4, reward: 4, winnings: 0, legacy: 0 });
+const REQUIREMENT_MULTIPLIERS = Object.freeze({ deposit: 2, admin: 2, bonus: 4, referral: 4, reward: 4, winnings: 0, legacy: 0 });
 
 function splitFifo(lots, amount) {
   if (!Number.isSafeInteger(amount) || amount < 0) throw new Error('Invalid allocation amount');
