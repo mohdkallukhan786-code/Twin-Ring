@@ -163,6 +163,7 @@
   try{
    const d=await window.WinGoApi.placeBet({modeSeconds:s.modeSeconds,betType:s.activeSelection.type,selection:s.activeSelection.selection,stakeVC:stake,idempotencyKey:makeRequestKey()});
    setBalance(d.balanceVC);
+   window.closeStakePopup?.();
    const tracked=readPendingIds();tracked.add(String(d.bet.id));writePendingIds(tracked);
    window.WinGoUI.modal('BET ACCEPTED',`${d.bet.selection} · ${d.bet.stakeVC.toLocaleString('en-IN')} VC stake\nService fee: ${d.bet.serviceFeeVC} VC\nTotal deducted: ${d.totalCostVC.toLocaleString('en-IN')} VC\nPeriod: ${d.bet.periodId}\nYour result popup will appear automatically after settlement.`);
    await refreshPlayer();await loadHistory();
@@ -170,7 +171,7 @@
   finally{busy=false;$('confirmButton').disabled=false;$('confirmButton').textContent='Confirm';}
  }
  $('confirmButton').addEventListener('click',submitBet);
- $('cancelButton').addEventListener('click',()=>{window.WinGoState.activeSelection=null;document.querySelectorAll('[data-bet-type]').forEach(e=>e.classList.remove('selected'));window.WinGoState.unitAmount=1;window.WinGoState.multiplier=1;window.WinGoState.quantity=1;document.querySelectorAll('[data-amount]').forEach(e=>e.classList.toggle('active',e.dataset.amount==='1'));document.querySelectorAll('[data-multiplier]').forEach(e=>e.classList.toggle('active',e.dataset.multiplier==='1'));$('totalBet').textContent='1';$('quantityValue').textContent='1';window.WinGoUI.toast('Selection cleared');});
+
  window.WinGoApi.health().then(s=>{if(s.database==='unavailable'||s.database==='not_configured')window.WinGoUI.toast('Database unavailable. Game is read-only.');});
  refreshPlayer();loadRound();loadHistory();setTimeout(pollBetResults,1200);
  setInterval(pollBetResults,3500);
