@@ -15,3 +15,74 @@
 @media(max-width:350px){.wg-game{width:calc(100% - 18px)}.wg-round{grid-template-columns:1fr}.round-clock{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left}.round-clock .eyebrow{margin:0}.round-clock .timer-note{grid-column:1/-1;text-align:right}.wg-round .round-recent{gap:6px;flex-direction:column;align-items:flex-start}.wg-colours{gap:6px}.wg-colours .colour-bet{font-size:11px}.wg-number-grid .number-ball{border-radius:11px;font-size:19px}.wg-quantity>b{font-size:9px}}
 @media(prefers-reduced-motion:no-preference){.wg-game button,.wg-header a{transition:transform .16s ease,filter .16s ease,border-color .16s ease}.wg-game button:active{transform:scale(.985);filter:brightness(1.08)}.wg-modes .mode:hover,.number-ball:hover{border-color:#d9b66a88}.wg-number-grid .number-ball.selected{animation:selection-pop .18s ease-out}@keyframes selection-pop{from{transform:scale(.92)}to{transform:scale(1)}}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* UI Fix 02 — improve touch targets and prevent compressed stake controls on phones. */
+@media (max-width: 600px) {
+  .wg-header-actions a,
+  .wg-header-actions button,
+  .wg-back,
+  .refresh-balance {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .wg-extra-stake,
+  .wg-stakes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .wg-extra-stake > span,
+  .wg-stakes > span {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-bottom: 1px;
+  }
+
+  .wg-stakes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wg-extra-stake button,
+  .wg-stakes button {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .quantity-stepper {
+    gap: 12px;
+  }
+
+  .quantity-stepper button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 21px;
+  }
+
+  .wg-history .tab {
+    min-height: 44px;
+    padding: 8px 5px;
+  }
+
+  .random-btn {
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .wg-extra-stake {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wg-stakes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
