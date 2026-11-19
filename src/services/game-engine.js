@@ -70,6 +70,8 @@ function multiplierFor(type, selection) {
   if (type === 'size') return PAYOUTS.size;
   return null;
 }
+function bettingCloseAt(roundCloseAt) { return new Date(new Date(roundCloseAt).getTime() - 5000); }
+
 function currentPeriod(modeSeconds, nowMs = Date.now()) {
   const span = modeSeconds * 1000;
   const startMs = Math.floor(nowMs / span) * span;
@@ -148,4 +150,4 @@ function startGameEngine() {
   const timer = setInterval(run, 1000);
   if (timer.unref) timer.unref();
 }
-module.exports = { MODES, MAX_STAKE, FEE_BPS, PAYOUTS, ensureGameSchema, startGameEngine, currentPeriod, isWinner, multiplierFor };
+module.exports = { MODES, MAX_STAKE, FEE_BPS, PAYOUTS, ensureGameSchema, startGameEngine, currentPeriod, bettingCloseAt, isWinner, multiplierFor };
