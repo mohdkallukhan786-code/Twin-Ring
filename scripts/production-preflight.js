@@ -42,16 +42,21 @@ if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length < 32) {
   report(errors, 'FAIL', 'SESSION_SECRET must contain at least 32 characters.');
 }
 
-const htmlFiles = fs.readdirSync(path.join(root, 'public'))
-  .filter((name) => name.endsWith('.html'))
-  .map((name) => path.join('public', name));
+function collectHtml(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) return collectHtml(full);
+    return entry.isFile() && entry.name.endsWith('.html') ? [full] : [];
+  });
+}
+const htmlFiles = collectHtml(path.join(root, 'public'));
 let missingAssets = 0;
 let inlineScripts = 0;
 let inlineStyleBlocks = 0;
 let inlineStyleAttributes = 0;
 
 for (const file of htmlFiles) {
-  const html = read(file);
+  const html = read(path.relative(root, file));
   const assetRefs = [
     ...html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["'][^>]*>/gi)
   ];
@@ -69,11 +74,32 @@ for (const file of htmlFiles) {
   inlineStyleAttributes += [...html.matchAll(/\sstyle\s*=/gi)].length;
 }
 
-if (!missingAssets) report(ok, 'PASS', `Local asset references checked across ${htmlFiles.length} top-level HTML pages.`);
-if (inlineScripts || inlineStyleBlocks || inlineStyleAttributes) {
-  report(warnings, 'WARN', `CSP migration still needed: ${inlineScripts} inline script block(s), ${inlineStyleBlocks} style block(s), ${inlineStyleAttributes} style attribute(s) found. Keep strict CSP and externalize these before tightening browser enforcement.`);
-} else {
-  report(ok, 'PASS', 'No inline scripts, style blocks, or style attributes found in top-level HTML pages.');
+if (!missingAssets) report(ok, 'PASS', `Local asset references checked across ${htmlFiles.length} HTML pages, including nested wallet pages.`);
+const serverSource = read('server.js');
+const crypto = require('node:crypto');
+let unapprovedInlineBlocks = 0;
+for (const file of htmlFiles) {
+  const html = read(path.relative(root, file));
+  for (const kind of ['script', 'style']) {
+    const pattern = kind === 'script'
+      ? /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi
+      : /<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi;
+    for (const match of html.matchAll(pattern)) {
+      if (kind === 'script' && /\bsrc\s*=/i.test(match[1])) continue;
+      if (!match[2].trim()) continue;
+      const hash = crypto.createHash('sha256').update(match[2]).digest('base64');
+      if (!serverSource.includes(`sha256-${hash}`)) {
+        unapprovedInlineBlocks += 1;
+        report(errors, 'FAIL', `${path.relative(root, file)} contains an inline ${kind} block not allowlisted by CSP.`);
+      }
+    }
+  }
+}
+if (unapprovedInlineBlocks === 0) report(ok, 'PASS', `All ${inlineScripts} inline script block(s) and ${inlineStyleBlocks} style block(s) match CSP hash allowlists.`);
+if (inlineStyleAttributes) {
+  if (/styleSrcAttr:\s*\[\s*["']'unsafe-inline'["']/.test(serverSource))
+    report(warnings, 'WARN', `${inlineStyleAttributes} inline style attribute(s) remain temporarily allowed; migrate them to CSS classes to remove style-src-attr unsafe-inline.`);
+  else report(errors, 'FAIL', 'Inline style attributes exist but CSP does not explicitly account for them.');
 }
 
 for (const file of ['server.js', 'src/services/database.js', 'src/services/game-engine.js', 'src/services/wallet-accounting.js']) {
