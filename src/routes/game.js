@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const crypto = require('crypto');
 const { getPool, ensurePhase3Schema } = require('../services/database');
-const { MODES, MAX_STAKE, FEE_BPS, PAYOUTS, ensureGameSchema, currentPeriod, isWinner, multiplierFor } = require('../services/game-engine');
+const { MODES, MAX_STAKE, FEE_BPS, PAYOUTS, ensureGameSchema, currentPeriod, bettingCloseAt, isWinner, multiplierFor } = require('../services/game-engine');
 const { allocateBetCost } = require('../services/wallet-accounting');
 const { getSystemSettings } = require('../services/system-settings');
 
@@ -21,7 +21,7 @@ function requirePlayer(req, res, next) {
   next();
 }
 function modeValue(value) { const n = Number(value); return MODES.includes(n) ? n : null; }
-function publicRound(row) { return { id:String(row.id), periodId:row.period_id, modeSeconds:Number(row.mode_seconds), opensAt:row.opens_at, closesAt:row.closes_at, status:row.status, resultNumber:row.result_number === null ? null : Number(row.result_number), resultColour:row.result_colour }; }
+function publicRound(row) { const closesAt=new Date(row.closes_at); return { id:String(row.id), periodId:row.period_id, modeSeconds:Number(row.mode_seconds), opensAt:row.opens_at, closesAt:row.closes_at, bettingClosesAt:bettingCloseAt(closesAt), status:row.status, resultNumber:row.result_number === null ? null : Number(row.result_number), resultColour:row.result_colour }; }
 
 router.get('/round', async (req, res) => {
   const mode = modeValue(req.query.mode || 30);
@@ -74,7 +74,7 @@ router.post('/bets', requirePlayer, async (req, res) => {
     if (operationsState.rows[0]?.paused) { await client.query('ROLLBACK'); return res.status(423).json({ error: 'Betting is temporarily paused for this game mode. Existing rounds will settle normally.' }); }
     const p = currentPeriod(mode);
     const roundResult = await client.query('SELECT * FROM game_rounds WHERE period_id=$1 FOR UPDATE', [p.periodId]);
-    if (!roundResult.rowCount || roundResult.rows[0].status !== 'open' || new Date(roundResult.rows[0].closes_at).getTime() <= Date.now()) {
+    if (!roundResult.rowCount || roundResult.rows[0].status !== 'open' || bettingCloseAt(roundResult.rows[0].closes_at).getTime() <= Date.now()) {
       await client.query('ROLLBACK'); return res.status(409).json({ error: 'Betting is closed for this round. Please wait for the next round.' });
     }
     const playerResult = await client.query('SELECT balance_vc FROM players WHERE id=$1 FOR UPDATE', [req.session.playerId]);

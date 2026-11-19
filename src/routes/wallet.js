@@ -118,14 +118,19 @@ router.post("/deposits", async (req,res)=>{
     const png=bytes.length>=8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
     if((mime==='image/jpeg'&&!jpeg)||(mime==='image/png'&&!png)) return res.status(400).json({error:"The uploaded file does not match its JPG/PNG image type."});
   }
+  const client=await getPool().connect();
   try {
-    const duplicate=await getPool().query('SELECT id FROM deposit_requests WHERE lower(trim(utr))=lower(trim($1)) LIMIT 1',[utr]);
-    if(duplicate.rowCount)return res.status(409).json({error:'This UTR/reference number has already been submitted. Check your deposit history.'});
-    const result=await getPool().query(`INSERT INTO deposit_requests(player_id,amount_vc,utr,screenshot_mime,screenshot_data)
+    await client.query('BEGIN');
+    // Serialize submissions of the same normalized UTR across concurrent requests.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext(lower(trim($1))))',[utr]);
+    const duplicate=await client.query('SELECT id FROM deposit_requests WHERE lower(trim(utr))=lower(trim($1)) LIMIT 1',[utr]);
+    if(duplicate.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'This UTR/reference number has already been submitted. Check your deposit history.'});}
+    const result=await client.query(`INSERT INTO deposit_requests(player_id,amount_vc,utr,screenshot_mime,screenshot_data)
       VALUES($1,$2,$3,$4,$5) RETURNING id,amount_vc,utr,status,created_at`,[req.session.playerId,amount,utr,mime,bytes]);
-    const row=result.rows[0];
+    const row=result.rows[0];await client.query('COMMIT');
     res.status(201).json({ok:true,request:{id:String(row.id),amountVC:Number(row.amount_vc),utr:row.utr,status:row.status,createdAt:row.created_at}});
-  } catch(err) { console.error("Deposit submission failed:",err.message); res.status(500).json({error:"Could not submit your deposit request. Please try again."}); }
+  } catch(err) { try{await client.query('ROLLBACK');}catch{} console.error("Deposit submission failed:",err.message); res.status(500).json({error:"Could not submit your deposit request. Please try again."}); }
+  finally{client.release();}
 });
 
 
