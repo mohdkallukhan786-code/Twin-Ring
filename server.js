@@ -28,7 +28,13 @@ app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(helmet({
   contentSecurityPolicy: { directives: {
-    defaultSrc:["'self'"], styleSrc:["'self'"], scriptSrc:["'self'"],
+    defaultSrc:["'self'"],
+    // Allow only the exact reviewed inline script/style blocks shipped in public HTML.
+    scriptSrc:["'self'", "'sha256-BVtHaew1LPxr2G4J75TYpocQPVp7cFpra0FNytgtv60='", "'sha256-pbwQBmnMDUGXZNYdj3CfDF0b4qtQujocUfCoIAWxOpA='", "'sha256-vUkaQpbpHO7bKVVR3UB8HpPvv9nlErzJPfAseqDitYY='", "'sha256-cx1zi9rdpRLD7OskzgRlu326auGIceIvpK1pKE24AiY='", "'sha256-0tJNVv1Uuknbsazp8OZsSicWNxzm45liQHWajZ8MSvU='", "'sha256-7HwA1B9A5tjYcQ/NAdZt7ZfdSZOKW1eLATFfeHDN6vI='"] ,
+    scriptSrcAttr:["'none'"],
+    styleSrc:["'self'", "'sha256-/iYqEEZBY/yEQn5ngh+dsJj0K/it1cnHWL+2ypJSnA4='", "'sha256-5d3dX61ZDlVnC+JgpF51GptfelIhhrEFkHF6wCSr/CM='", "'sha256-ussq8NQRhx6edCr8w6s2jNZnx35kF6L9PGtI+30qNlw='", "'sha256-7cOqF6amcVTh295lDyzcT1vSbNTJCpJyuNWUZX+FmHk='"] ,
+    // Existing presentational style attributes are retained temporarily; migrate them to CSS classes separately.
+    styleSrcAttr:["'unsafe-inline'"],
     imgSrc:["'self'","data:"], connectSrc:["'self'"], fontSrc:["'self'"],
     objectSrc:["'none'"], baseUri:["'self'"], frameAncestors:["'none'"]
   }}
