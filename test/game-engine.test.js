@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const databasePath = require.resolve('../src/services/database');
 require.cache[databasePath] = { id: databasePath, filename: databasePath, loaded: true, exports: { getPool: () => null, ensurePhase3Schema: async () => {} } };
-const { MODES, currentPeriod, isWinner, multiplierFor } = require('../src/services/game-engine');
+const { MODES, currentPeriod, bettingCloseAt, isWinner, multiplierFor } = require('../src/services/game-engine');
 
 test('supports only the four configured round lengths', () => {
   assert.deepEqual(MODES, [30, 60, 180, 300]);
@@ -61,4 +61,11 @@ test('winning payout is attributed proportionally with integer remainder preserv
   ], 600);
   assert.deepEqual(shares.map(x => x.payoutShareVC), [200,400]);
   assert.equal(shares.reduce((n, x) => n + x.payoutShareVC, 0), 600);
+});
+
+
+test('betting cutoff is exactly five seconds before round settlement', () => {
+  const close = new Date('2026-11-18T10:00:00.000Z');
+  assert.equal(bettingCloseAt(close).toISOString(), '2026-11-18T09:59:55.000Z');
+  assert.equal(bettingCloseAt(close).getTime(), close.getTime() - 5000);
 });
