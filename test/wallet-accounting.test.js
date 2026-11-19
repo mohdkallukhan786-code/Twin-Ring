@@ -1,6 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { allocateBetCost } = require('../src/services/wallet-accounting');
+const { allocateBetCost, REQUIREMENT_MULTIPLIERS } = require('../src/services/wallet-accounting');
+
+test('source wagering multipliers preserve the configured source rules', () => {
+  assert.equal(REQUIREMENT_MULTIPLIERS.deposit, 2);
+  assert.equal(REQUIREMENT_MULTIPLIERS.admin, 2);
+  assert.equal(REQUIREMENT_MULTIPLIERS.bonus, 4);
+  assert.equal(REQUIREMENT_MULTIPLIERS.referral, 4);
+});
 
 function fakeClient({ balance, sourceTotal, lots }) {
   const calls = [];
