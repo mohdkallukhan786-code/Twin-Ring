@@ -12,3 +12,50 @@ html{background:var(--wg-wallet-bg)}body.wg-wallet-page,.player-account-page{min
 /* Existing wallet/account handlers announce state with these shared message classes. */
 .wg-wallet-page .form-message,.player-account-page .form-message{min-height:18px;margin:10px 0 0;color:#e7bd63;font-size:12px;line-height:1.5}.wg-wallet-page .form-message.error,.player-account-page .form-message.error{color:#ff9999}.wg-wallet-page .form-message.success,.player-account-page .form-message.success{color:#8fe0ac}
 .wg-payment-methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}.wg-payment-method{display:grid;gap:10px;justify-items:center;padding:14px;border:1px solid var(--wg-border,rgba(255,255,255,.1));border-radius:16px;background:var(--wg-card,#242421);color:var(--wg-text,#f4f0e7)}.wg-payment-method img{width:min(100%,190px);aspect-ratio:1;object-fit:contain;border-radius:10px;background:#fff;padding:6px}.wg-saved-bank{display:grid;gap:7px;padding:16px;border:1px solid rgba(199,166,105,.35);border-radius:16px;background:rgba(199,166,105,.08);margin:0 0 14px}.wg-saved-bank strong{font-size:1rem}.wg-saved-bank span{color:var(--wg-text,#f4f0e7)}.wg-saved-bank small{color:var(--wg-muted,#a9a59c)}
+
+/* Account refresh: richer player summary, wallet balance and compact mobile-first sections. */
+.player-account-page .player-account-shell{max-width:640px;margin-top:22px}
+.player-account-page .account-page-heading{padding:7px 3px 15px}
+.player-account-page .account-page-heading h1{font-size:clamp(29px,7vw,36px);letter-spacing:-1.1px}
+.player-account-page .account-page-heading>p:last-child{margin-top:7px;font-size:13px}
+.player-account-page .account-hero{position:relative;overflow:hidden;gap:13px;padding:18px!important;border-color:#e7bd6338!important;background:radial-gradient(circle at 100% 0,#80622b36,transparent 42%),linear-gradient(135deg,#37342d,#292927)!important}
+.player-account-page .account-hero:after{content:"";position:absolute;width:130px;height:130px;right:-62px;bottom:-82px;border:1px solid #e7bd6324;border-radius:50%;box-shadow:0 0 0 16px #e7bd6308,0 0 0 32px #e7bd6305;pointer-events:none}
+.player-account-page .account-hero .avatar{width:58px;height:58px;flex:none;border-radius:18px;background:linear-gradient(145deg,#f1d58f2b,#c38d3812);box-shadow:inset 0 1px #ffffff24}
+.player-account-page .account-welcome,.player-account-page .account-section-kicker{display:block;margin-bottom:5px;color:#d9b86f;font-size:9px;font-weight:850;letter-spacing:1.65px}
+.player-account-page .identity-copy h2{font-size:17px!important;letter-spacing:-.25px}
+.player-account-page .identity-copy p{font-size:12px;letter-spacing:.2px}
+.player-account-page .status-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #55bd842b;background:#16ad6914;font-weight:700}
+.player-account-page .status-pill i,.player-account-page .account-wallet-live i{width:6px;height:6px;border-radius:50%;background:#62d696;box-shadow:0 0 9px #62d69688}
+.player-account-page .account-hero-id{position:relative;z-index:1;display:grid;gap:5px;align-self:flex-start;padding:8px 9px;border:1px solid #ffffff18;border-radius:10px;background:#17171555;text-align:right}
+.player-account-page .account-hero-id small{color:#aaa69e;font-size:8px;letter-spacing:1px}
+.player-account-page .account-hero-id strong{color:#f2d48c;font-size:10px;white-space:nowrap}
+.player-account-page .account-balance-card{position:relative;overflow:hidden;margin-top:12px!important;padding:18px 19px 15px!important;border-color:#d9b66b62!important;background:radial-gradient(ellipse at 90% 0,#b98b3b2b,transparent 46%),linear-gradient(120deg,#403725,#282722)!important}
+.player-account-page .account-balance-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#d8c9a7;font-size:9px;font-weight:850;letter-spacing:1.35px}
+.player-account-page .account-wallet-live{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #57bf8133;border-radius:99px;background:#1a9b5b15;color:#91d8aa;font-size:8px;letter-spacing:.7px;white-space:nowrap}
+.player-account-page .account-wallet-live i{width:5px;height:5px}
+.player-account-page .account-balance-value{display:flex;align-items:baseline;gap:8px;margin-top:13px}
+.player-account-page .account-balance-value strong{color:#f5d68f;font-size:clamp(31px,8vw,39px);line-height:1;letter-spacing:-1.3px;font-variant-numeric:tabular-nums}
+.player-account-page .account-balance-value span{color:#c8b27e;font-size:12px;font-weight:800}
+.player-account-page .account-balance-card>p{margin:7px 0 16px;color:#b8ae98;font-size:10px}
+.player-account-page .account-balance-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.player-account-page .account-balance-actions a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:39px;border:1px solid #e7bd6370;border-radius:10px;background:#e7bd6314;color:#f2d48d;text-decoration:none;font-size:11px;font-weight:800}
+.player-account-page .account-balance-actions a:first-child{border-color:transparent;background:linear-gradient(110deg,#f0d18b,#c38d38);color:#251b0a}
+.player-account-page .account-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.player-account-page .account-section-heading h2{margin:0!important;font-size:16px!important;letter-spacing:-.25px}
+.player-account-page .account-section-icon{width:34px;height:34px;display:grid;place-items:center;border:1px solid #e7bd6333;border-radius:11px;background:#e7bd630d;color:#e9c779;font-size:17px}
+.player-account-page .account-info-card{padding-top:17px!important}
+.player-account-page .account-details>div{padding:13px 0}
+.player-account-page .account-details dt{font-size:11px}
+.player-account-page .account-details dd{font-size:11px;font-weight:700;color:#eee8d9}
+.player-account-page .account-details .status-text{color:#83d9a5}
+.player-account-page .account-action{min-height:64px;gap:12px}
+.player-account-page .account-action>span:first-child{width:34px;height:34px;display:grid;place-items:center;border:1px solid #e7bd6328;border-radius:11px;background:#e7bd630d;font-size:17px}
+.player-account-page .account-action strong{font-size:12px}
+.player-account-page .account-action small{font-size:10px;line-height:1.35}
+.player-account-page .account-action>b{font-size:23px}
+.player-account-page .account-action:focus-visible,.player-account-page .account-balance-actions a:focus-visible{outline:2px solid #f0d18b;outline-offset:3px}
+.player-account-page .page-card{border-radius:18px}
+.player-account-page #playerFeedbackCard form{margin-top:12px}
+.player-account-page #myFeedbackHistory:empty{display:none}
+@media(max-width:390px){.player-account-page .account-hero{gap:9px;padding:15px!important}.player-account-page .account-hero .avatar{width:48px;height:48px}.player-account-page .account-hero-id{padding:7px 6px}.player-account-page .account-hero-id strong{font-size:9px}.player-account-page .account-balance-card{padding:16px!important}}
+@media(min-width:760px){.player-account-page .player-account-shell{margin-top:32px}.player-account-page .account-hero{padding:22px!important}}
