@@ -1,13 +1,69 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#20201f"><title>Deposit · WIN&Go</title><link rel="stylesheet" href="/css/design-system.css"><link rel="stylesheet" href="/css/wallet-subpage.css"></head>
-<body class="wg-wallet-page"><header class="wg-topbar"><a class="wg-back" href="/wallet" aria-label="Back to wallet">‹</a><a class="wg-brand" href="/" aria-label="WIN&Go home"><span class="wg-mark">W</span><span>WIN<span>&amp;Go</span></span></a><span class="wg-top-label">WALLET</span></header>
-<main class="wg-wallet-shell"><div class="wg-page-intro"><p class="wg-kicker">WALLET SERVICES</p><h1>Deposit</h1><p id="pageSubtitle">Submit a deposit request and follow its review status.</p></div>
-<div id="authRequired" class="wg-panel wg-alert" hidden>Sign in to your account before submitting a deposit request. <a href="/wallet">Go to wallet</a>.</div>
-<section id="pageContent" hidden><section class="wg-panel wg-balance-strip"><div><p class="wg-kicker">CURRENT BALANCE</p><strong><span id="pageBalance">0</span> <small>VC</small></strong></div><span class="wg-balance-symbol">◈</span></section>
-<section class="wg-panel"><div class="wg-section-heading"><span class="wg-step">01</span><div><h2>Deposit instructions</h2><p>Review the details before submitting.</p></div></div><div class="wg-instructions"><span class="wg-instructions-icon">i</span><p id="depositInstructions">Loading deposit instructions…</p></div><div id="paymentMethods" class="wg-payment-methods" aria-live="polite">Loading payment methods…</div>
-<form id="depositForm" class="wg-form"><label for="depositAmount">Amount <span>100–100,000 VC</span></label><input class="wg-input" id="depositAmount" type="number" min="100" max="100000" step="1" required placeholder="Enter amount">
-<label for="depositUtr">UTR / reference number</label><input class="wg-input" id="depositUtr" type="text" minlength="6" maxlength="80" required placeholder="Enter payment reference">
-<label for="depositScreenshot">Payment screenshot <span>Optional · JPG or PNG · Max 2 MB</span></label><input class="wg-input wg-file" id="depositScreenshot" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png">
-<button class="wg-button wg-button-gold wg-full" id="depositButton" type="submit">Submit deposit request <span>→</span></button><p id="depositMessage" class="wg-message" role="status" aria-live="polite"></p></form></section>
-<section class="wg-panel"><div class="wg-section-heading"><span class="wg-step">02</span><div><h2>Deposit activity</h2><p>Your recent requests and their status.</p></div></div><div id="depositHistory" class="wg-request-list" aria-live="polite">Loading requests…</div></section></section></main>
-<script src="/js/wallet-subpage.js" defer></script><script src="/js/navigation.js" defer></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#091321">
+  <title>Deposit · WIN&Go</title>
+  <link rel="stylesheet" href="/css/design-system.css">
+  <link rel="stylesheet" href="/css/wallet-subpage.css">
+</head>
+<body class="wg-wallet-page wg-wallet-service-page wg-deposit-page">
+  <header class="wg-topbar">
+    <a class="wg-back" href="/wallet" aria-label="Back to wallet">‹</a>
+    <a class="wg-brand" href="/" aria-label="WIN&Go home"><span class="wg-mark">W</span><span>WIN<span>&amp;Go</span></span></a>
+    <span class="wg-top-label">WALLET</span>
+  </header>
+
+  <main class="wg-wallet-shell">
+    <section class="wg-page-intro wg-service-intro">
+      <p class="wg-kicker">WALLET SERVICES / 01</p>
+      <h1>Deposit <span>coins</span></h1>
+      <p id="pageSubtitle">Add virtual coins to your account and track each request.</p>
+    </section>
+
+    <div id="authRequired" class="wg-panel wg-alert" hidden>
+      <span class="wg-alert-icon">!</span><div><strong>Sign in required</strong><p>Sign in to your account before submitting a deposit request.</p><a href="/wallet">Go to wallet <span>→</span></a></div>
+    </div>
+
+    <section id="pageContent" hidden>
+      <section class="wg-panel wg-balance-strip wg-service-balance">
+        <div><p class="wg-kicker">CURRENT WALLET BALANCE</p><strong><span id="pageBalance">0</span> <small>VC</small></strong><p>Updated from your player account</p></div>
+        <span class="wg-balance-symbol">◈</span>
+      </section>
+
+      <section class="wg-panel wg-service-panel">
+        <div class="wg-section-heading"><span class="wg-step">01</span><div><p class="wg-kicker">BEFORE YOU SUBMIT</p><h2>Payment instructions</h2><p>Follow the current instructions shown below.</p></div></div>
+        <div class="wg-instructions"><span class="wg-instructions-icon">i</span><p id="depositInstructions">Loading deposit instructions…</p></div>
+        <div class="wg-service-subheading"><h3>Available payment details</h3><span>Admin configured</span></div>
+        <div id="paymentMethods" class="wg-payment-methods" aria-live="polite">Loading payment methods…</div>
+        <div class="wg-info-note"><span>✓</span><p>Use the exact payment reference (UTR) from your transfer. Your request remains pending until it has been reviewed.</p></div>
+      </section>
+
+      <section class="wg-panel wg-service-panel">
+        <div class="wg-section-heading"><span class="wg-step">02</span><div><p class="wg-kicker">REQUEST DETAILS</p><h2>Submit deposit request</h2><p>Enter the amount and payment reference.</p></div></div>
+        <form id="depositForm" class="wg-form">
+          <label for="depositAmount">Deposit amount <span>Min 100 · Max 100,000 VC</span></label>
+          <div class="wg-input-wrap"><input class="wg-input" id="depositAmount" type="number" min="100" max="100000" step="1" required placeholder="Enter amount"><span>VC</span></div>
+          <label for="depositUtr">UTR / payment reference</label>
+          <input class="wg-input" id="depositUtr" type="text" minlength="6" maxlength="80" required placeholder="Enter your UTR or reference number" autocomplete="off">
+          <label for="depositScreenshot">Payment screenshot <span>Optional · JPG / PNG · Max 2 MB</span></label>
+          <input class="wg-input wg-file" id="depositScreenshot" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png">
+          <button class="wg-button wg-button-primary wg-full" id="depositButton" type="submit">Submit deposit request <span>→</span></button>
+          <p id="depositMessage" class="wg-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="wg-panel wg-service-panel">
+        <div class="wg-section-heading"><span class="wg-step">03</span><div><p class="wg-kicker">REQUEST TRACKER</p><h2>Deposit activity</h2><p>Review the latest requests and their status.</p></div></div>
+        <div id="depositHistory" class="wg-request-list" aria-live="polite">Loading requests…</div>
+      </section>
+    </section>
+  </main>
+
+  <nav class="wg-bottom-nav" aria-label="Main navigation">
+    <a href="/" data-nav="home"><span>⌂</span>Home</a><a href="/results" data-nav="results"><span>◷</span>Results</a><a href="/my-bets" data-nav="mybets"><span>▤</span>My Bets</a><a href="/wallet" class="active" data-nav="wallet"><span>◈</span>Wallet</a><a href="/account.html" data-nav="profile"><span>◎</span>Account</a>
+  </nav>
+  <script src="/js/wallet-subpage.js" defer></script>
+</body>
+</html>
