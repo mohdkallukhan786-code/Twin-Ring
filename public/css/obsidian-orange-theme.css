@@ -1,0 +1,49 @@
+/* WIN&Go unified Obsidian + Safety Orange theme */
+:root{
+ --wg-bg:#0A0A0A!important;--wg-panel:#1A1A1A!important;--wg-line:#2A2A2A!important;
+ --wg-gold:#FF5A00!important;--wg-gold-soft:#FF5A00!important;
+ --bg:#0A0A0A!important;--panel:#1A1A1A!important;--panel2:#1A1A1A!important;--panel3:#1A1A1A!important;
+ --gold:#FF5A00!important;--gold2:#FF5A00!important;--text:#FFFFFF!important;--muted:#9CA3AF!important;--line:#2A2A2A!important;
+ --green:#9CA3AF!important;--red:#9CA3AF!important;--violet:#9CA3AF!important;
+ --game-bg:#0A0A0A!important;--game-panel:#1A1A1A!important;--game-panel-2:#1A1A1A!important;--game-gold:#FF5A00!important;--game-gold-bright:#FF5A00!important;
+ color-scheme:dark;
+}
+html,body,body.wg-game-page,body.wg-wallet-page,body.player-account-page,body.wg-transaction-page{
+ background:#0A0A0A!important;background-image:none!important;color:#FFFFFF!important;
+}
+body:before{display:none!important}
+:where(header,nav,.topbar,.topbar-inner,.home-topbar,.home-header,.bottom-nav,.player-bottom-nav,.home-bottom-nav,.player-bottom-nav,.modal,.dialog,.modal-content,.dialog-content,.popover,.dropdown-menu,.toast,.panel,.page-card,.account-card,.request-card,.transaction-card,.history-card,.result-card,.bet-card,.balance-card,.wallet-choice,.account-action,.quick-action,.shortcut,.promo-card,.feature-card,.home-info-strip,.bet-ticket-column,.selection-preview,.bet-summary,.round-card,.betting-panel,.results-panel,.how-panel,.game-section-nav,.system-announcement,.notice,.notification,.card,.tile){
+ background:#1A1A1A!important;background-image:none!important;border-color:#2A2A2A!important;box-shadow:none;
+}
+:where(h1,h2,h3,h4,h5,h6,strong,b,label,.nav-item,.player-nav-label,.player-nav-icon,.shortcut b,.promo-card strong,.promo-kicker,.feature-card b){color:#FFFFFF}
+:where(p,small,.muted,.subtitle,.field-hint,.security-note,.promo-desc,.shortcut small,.feature-card small,.home-balance>span){color:#9CA3AF!important}
+a{color:inherit}
+:where(.gold,.wg-brand,.wg-back,.page-caption,.wg-kicker,.balance-unit,.eyebrow,.home-brand-accent,.home-welcome h1,.home-welcome h1 span,.home-balance a,.home-section-head>a,.promo-cta,.promo-kicker,.bonus-link,.workspace-kicker,.workspace-step,.selection-preview strong,.ticket-total strong,.bet-summary strong,.quick-action b,.quick-icon,.wallet-pill,.brand-mark){color:#FF5A00!important}
+:where(.brand-mark,.home-brand .brand-mark,.shortcut-icon,.shortcut-icon.icon-play,.quick-icon,.info-symbol,.account-emblem,.avatar){
+ background:#FF5A00!important;color:#0A0A0A!important;border-color:#FF5A00!important;box-shadow:none!important;
+}
+:where(.shortcut-icon.icon-wallet,.shortcut-icon.icon-invite,.shortcut-icon.icon-results,.shortcut-icon.blue,.shortcut-icon.orange,.shortcut-icon.mint,.shortcut-icon.rose){
+ background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #2A2A2A!important;
+}
+:where(.primary-button,.primary,.confirm-btn,.play-now,.wg-button--gold){
+ background:#FF5A00!important;background-image:none!important;color:#FFFFFF!important;border:1px solid #FF5A00!important;box-shadow:none!important;
+}
+:where(.secondary-button,.secondary,.cancel-btn,.random-btn,.multiplier,.amount-chip,.mode,.tab,.switch-button,.dialog-close,.quantity-control,.quantity-control button){
+ background:#1A1A1A!important;background-image:none!important;color:#FFFFFF!important;border-color:#2A2A2A!important;
+}
+:where(.active,.selected,.mode.active,.tab.active,.switch-button.active,.multiplier.active,.amount-chip.active,.nav-item.active){
+ background:#262626!important;color:#FF5A00!important;border-color:#FF5A00!important;
+}
+:where(input,select,textarea,.form-control){
+ background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #2A2A2A!important;
+}
+:where(input,select,textarea,.form-control):focus{border-color:#FF5A00!important;box-shadow:0 0 0 2px #FF5A0030!important}
+:where(.modal,.account-dialog,.wg-dialog,.toast,.system-announcement){background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #2A2A2A!important}
+:where(.bottom-nav,.player-bottom-nav,.home-bottom-nav){background:#1A1A1A!important;border-top:1px solid #2A2A2A!important}
+.player-nav-item,.bottom-nav .nav-item{color:#9CA3AF!important;background:transparent!important}
+.player-nav-item.is-active,.bottom-nav .nav-item.active{color:#FF5A00!important;background:#1A1A1A!important}
+.player-nav-item.is-active:before,.bottom-nav .nav-item.active:before{background:#FF5A00!important;box-shadow:none!important;height:3px!important}
+:where(.colour-bet,.number-ball,.size-bet){filter:grayscale(1)!important}
+:where(.status-pill,.green-dot,.gold-dot,.heading-dot){background:#FF5A00!important;color:#FFFFFF!important}
+:where(.promo-art,.home-inbox i){color:#9CA3AF!important}
+:focus-visible{outline-color:#FF5A00!important}
