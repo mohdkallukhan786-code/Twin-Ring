@@ -47,3 +47,95 @@ a{color:inherit}
 :where(.status-pill,.green-dot,.gold-dot,.heading-dot){background:#FF5A00!important;color:#FFFFFF!important}
 :where(.promo-art,.home-inbox i){color:#9CA3AF!important}
 :focus-visible{outline-color:#FF5A00!important}
+
+
+/* ===== WIN&Go unified tactile Obsidian / Safety Orange finish ===== */
+:root{
+  color-scheme:dark;
+  --wg-bg:#0A0A0A;
+  --wg-bg-deep:#0A0A0A;
+  --wg-panel:#1A1A1A;
+  --wg-panel-2:#1A1A1A;
+  --wg-panel-3:#1A1A1A;
+  --wg-surface:#1A1A1A;
+  --wg-line:#303030;
+  --wg-gold:#FF5A00;
+  --wg-gold-soft:#FF5A00;
+  --wg-text:#FFFFFF;
+  --wg-muted:#9CA3AF;
+  --bg:#0A0A0A; --panel:#1A1A1A; --panel2:#1A1A1A; --panel3:#1A1A1A;
+  --gold:#FF5A00; --gold2:#FF5A00; --text:#FFFFFF; --muted:#9CA3AF; --line:#303030;
+  --game-bg:#0A0A0A; --game-panel:#1A1A1A; --game-panel-2:#1A1A1A;
+  --game-gold:#FF5A00; --game-gold-bright:#FF5A00;
+  --wg-edge:inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 3px rgba(0,0,0,.62), 0 5px 12px rgba(0,0,0,.42);
+  --wg-edge-soft:inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 2px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.34);
+  --wg-orange-gloss:linear-gradient(155deg,#ff8748 0%,#FF5A00 48%,#d94300 100%);
+}
+html,body{background:#0A0A0A!important;background-image:none!important;color:#FFFFFF!important}
+body,body:before,body:after{background-image:none!important}
+body:before{display:none!important}
+main,header,footer,nav,aside,section,article{color:#FFFFFF}
+:where(.home-header,.home-topbar,.topbar,.topbar-inner,.wg-header,.bottom-nav,.player-bottom-nav,.home-bottom-nav,.sidebar,.app-shell,.auth-card,.auth-wrap,.workspace,.page-shell,.page-header,.home-shell,.wg-game,.game-shell){
+  background-color:#0A0A0A!important;background-image:none!important;color:#FFFFFF!important
+}
+:where(.card,.panel,.page-card,.account-card,.request-card,.transaction-card,.history-card,.result-card,.bet-card,.balance-card,.wallet-choice,.account-action,.quick-action,.shortcut,.promo-card,.feature-card,.home-info-strip,.bet-ticket-column,.selection-preview,.bet-summary,.round-card,.betting-panel,.results-panel,.how-panel,.game-section-nav,.system-announcement,.notice,.notification,.tile,.auth-card,.wg-wallet,.wg-announcement,.wg-mode-section,.wg-game-card,.game-card,.wg-dialog,.modal,.modal-content,.dialog,.dialog-content,.popover,.dropdown-menu,.toast,.home-play-card,.wing-home-hero,.wing-shortcut,.home-shortcuts>a,.home-balance,.home-feature-grid>a){
+  background-color:#1A1A1A!important;
+  background-image:none!important;
+  border-color:#303030!important;
+  color:#FFFFFF!important;
+  box-shadow:var(--wg-edge)!important;
+}
+:where(.feature-card,.promo-card,.home-shortcuts>a,.wing-shortcut,.shortcut,.quick-action,.account-action,.tile,.action-tile,.wg-card,.wg-button,.primary-button,.secondary-button,.play-now,.bonus-link,.wallet-deposit,.wallet-withdraw,.nav-item,.player-nav-item,.home-bottom-nav a,.bottom-nav a){
+  transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease,background-color .14s ease!important;
+}
+:where(.feature-card,.promo-card,.home-shortcuts>a,.wing-shortcut,.shortcut,.quick-action,.account-action,.tile,.action-tile,.wg-card,.wg-button,.primary-button,.secondary-button,.play-now,.bonus-link,.wallet-deposit,.wallet-withdraw,.nav-item,.player-nav-item,.home-bottom-nav a,.bottom-nav a):active{
+  transform:translateY(2px)!important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.04)!important;
+}
+:where(h1,h2,h3,h4,h5,h6,strong,b,label,.nav-item,.player-nav-label,.player-nav-icon){color:#FFFFFF!important}
+:where(p,small,.muted,.subtitle,.field-hint,.security-note,.promo-desc,.shortcut small,.feature-card small,.home-balance>span,.home-balance small,.home-balance i){color:#9CA3AF!important}
+a{color:inherit}
+:where(.gold,.wg-brand,.wg-back,.page-caption,.wg-kicker,.balance-unit,.eyebrow,.home-brand-accent,.home-welcome h1 span,.home-brand>span:last-child>span,.home-balance a,.home-section-head>a,.promo-cta,.promo-kicker,.bonus-link,.workspace-kicker,.workspace-step,.selection-preview strong,.ticket-total strong,.bet-summary strong,.quick-action b,.wallet-pill,.brand-mark,.wordmark-amp,.wg-wordmark .wordmark-amp,.wing-home-hero h1 span,.wing-home-hero .hero-accent){color:#FF5A00!important}
+:where(.brand-mark,.home-brand .brand-mark,.shortcut-icon,.shortcut-icon.icon-play,.quick-icon,.info-symbol,.account-emblem,.avatar,.wing-icon,.wg-icon,.action-icon,.icon-box){
+  background:var(--wg-orange-gloss)!important;color:#FFFFFF!important;border:1px solid #ff7636!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -3px 5px rgba(90,20,0,.42),0 4px 9px rgba(0,0,0,.48)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.22)
+}
+:where(.shortcut-icon.icon-wallet,.shortcut-icon.icon-invite,.shortcut-icon.icon-results,.shortcut-icon.blue,.shortcut-icon.orange,.shortcut-icon.mint,.shortcut-icon.rose){
+  background:var(--wg-orange-gloss)!important;color:#FFFFFF!important;border:1px solid #ff7636!important
+}
+:where(.primary-button,.primary,.confirm-btn,.play-now,.wg-button--gold,.wallet-deposit,.wing-shortcut.play .wing-icon){
+  background:var(--wg-orange-gloss)!important;color:#FFFFFF!important;border:1px solid #ff7636!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 5px rgba(90,20,0,.38),0 5px 12px rgba(0,0,0,.42)!important
+}
+:where(.secondary-button,.secondary,.cancel-btn,.random-btn,.multiplier,.amount-chip,.mode,.tab,.switch-button,.dialog-close,.quantity-control,.quantity-control button){
+  background:#1A1A1A!important;background-image:none!important;color:#FFFFFF!important;border-color:#303030!important;box-shadow:var(--wg-edge-soft)!important
+}
+:where(.active,.selected,.mode.active,.tab.active,.switch-button.active,.multiplier.active,.amount-chip.active,.nav-item.active,.player-nav-item.is-active,.bottom-nav .nav-item.active){
+  background:#242424!important;color:#FF5A00!important;border-color:#FF5A00!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 3px rgba(0,0,0,.58),0 3px 8px rgba(0,0,0,.35)!important
+}
+:where(input,select,textarea,.form-control){
+  background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #303030!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.5)!important
+}
+:where(input,select,textarea,.form-control):focus{border-color:#FF5A00!important;box-shadow:0 0 0 2px rgba(255,90,0,.18),inset 0 2px 5px rgba(0,0,0,.5)!important}
+:where(.modal,.account-dialog,.wg-dialog,.toast,.system-announcement,.modal-content,.dialog-content){background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #303030!important;box-shadow:0 18px 50px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.12)!important}
+:where(.bottom-nav,.player-bottom-nav,.home-bottom-nav){background:#1A1A1A!important;border-top:1px solid #303030!important;box-shadow:0 -5px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10)!important}
+.player-nav-item,.bottom-nav .nav-item{color:#9CA3AF!important;background:transparent!important}
+.player-nav-item.is-active,.bottom-nav .nav-item.active{color:#FF5A00!important;background:#242424!important}
+.player-nav-item.is-active:before,.bottom-nav .nav-item.active:before{background:#FF5A00!important;box-shadow:0 0 8px rgba(255,90,0,.32)!important;height:3px!important}
+:where(.colour-bet,.number-ball,.size-bet,[class*="color-"],[class*="colour-"]){filter:grayscale(1)!important}
+:where(.status-pill,.green-dot,.gold-dot,.heading-dot,.live-indicator i){background:#FF5A00!important;color:#FFFFFF!important}
+:where(.home-balance,.wing-home-wallet,.wg-wallet,.wallet-balance,.balance-subbox,.wallet-details-box){background:#111111!important;border-color:#303030!important;box-shadow:inset 0 3px 9px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.05)!important}
+:where(.home-play-card,.wing-home-hero){border:1px solid #FF5A00!important;background:#1A1A1A!important}
+:where(.home-header,.home-topbar,.wg-header,.topbar){border-bottom:1px solid #303030!important}
+:where(.wallet-details-link,.instructions-link,.home-section-head>a,.home-balance a,.bonus-link){color:#FF5A00!important}
+:focus-visible{outline:2px solid #FF5A00!important;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){:where(.feature-card,.promo-card,.home-shortcuts>a,.wing-shortcut,.shortcut,.quick-action,.account-action,.tile,.action-tile,.wg-card,.wg-button,.primary-button,.secondary-button,.play-now,.bonus-link,.wallet-deposit,.wallet-withdraw,.nav-item,.player-nav-item,.home-bottom-nav a,.bottom-nav a){transition:none!important}}
+
+/* Native controls and dynamically rendered action surfaces share the same press feedback. */
+:where(button,a[role="button"],[role="button"],.wg-modes .mode,.round-selector,.action-tile,.home-shortcuts a,.wing-shortcut,.home-feature-grid a,.home-bottom-nav .nav-item,.player-bottom-nav .player-nav-item):active{
+  transform:translateY(2px)!important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.04)!important;
+}
+:where(.wg-wordmark,.home-brand,.wing-home-hero h1,.home-welcome h1) .brand-mark,
+:where(.wg-wordmark,.home-brand) .wordmark-amp{color:#FF5A00!important}
