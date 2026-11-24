@@ -1,28 +1,43 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a1322"><meta name="description" content="WIN&Go game lobby, rewards and player services.">
-<title>WIN&Go · Home</title>
-<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/layout.css"><link rel="stylesheet" href="/css/pages.css"><link rel="stylesheet" href="/css/twin-ring-redesign.css"><link rel="stylesheet" href="/css/design-system.css"><link rel="stylesheet" href="/css/home-lobby.css">
-</head><body class="wingo-home">
-<header class="home-topbar"><button class="home-icon-button" id="homeMenuButton" aria-label="Open menu">☰</button><a class="home-brand" href="/" aria-label="WIN&Go home"><span class="brand-mark">W</span><span>WIN<span class="home-brand-accent">&Go</span></span></a><a class="home-inbox" href="/notifications" aria-label="Notifications">♧<i></i></a></header>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0A0A0A"><meta name="description" content="WIN&Go game lobby"><title>WIN&Go · Home</title><link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/layout.css"><link rel="stylesheet" href="/css/twin-ring-redesign.css"><link rel="stylesheet" href="/css/design-system.css"><link rel="stylesheet" href="/css/home-lobby.css"><link rel="stylesheet" href="/css/obsidian-orange-theme.css">
+<style>
+.wing-home-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:22px 18px;margin:4px 0 16px;background:#1A1A1A;border:1px solid #FF5A00;border-radius:18px}
+.wing-home-hero h1{font-size:clamp(27px,6vw,36px);line-height:1.05;margin:6px 0;color:#fff;letter-spacing:-1.2px}
+.wing-home-hero h1 span{color:#FF5A00}.wing-home-hero p{margin:0;color:#9CA3AF;font-size:12px}
+.wing-home-hero .eyebrow{color:#9CA3AF}.wing-home-wallet{min-width:118px;padding:11px;border-radius:12px;background:#0A0A0A;border:1px solid #2A2A2A}
+.wing-home-wallet small,.wing-home-wallet a{display:block;font-size:10px;color:#9CA3AF;text-decoration:none}
+.wing-home-wallet strong{display:block;font-size:19px;color:#fff;margin:5px 0}.wing-home-wallet a{color:#FF5A00}
+.wing-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 24px}
+.wing-shortcut{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:13px 5px 12px;border:1px solid #2A2A2A;border-radius:14px;background:#1A1A1A;text-decoration:none;color:#fff}
+.wing-shortcut .wing-icon{display:grid;place-items:center;width:39px;height:39px;border-radius:11px;background:#1A1A1A;border:1px solid #2A2A2A;color:#fff;font-size:20px;margin-bottom:3px}
+.wing-shortcut.play .wing-icon{background:#FF5A00;border-color:#FF5A00;color:#fff}
+.wing-shortcut b{font-size:10px;white-space:nowrap}.wing-shortcut small{font-size:8px;color:#9CA3AF}
+.wing-section-head{display:flex;justify-content:space-between;align-items:end;margin:0 2px 11px}
+.wing-section-head h2{font-size:19px;margin:3px 0 0;color:#fff}.wing-section-head .eyebrow{color:#9CA3AF}
+.wing-section-head>a{font-size:10px;color:#FF5A00;text-decoration:none}
+.wing-feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.wing-feature{position:relative;min-height:168px;display:flex;flex-direction:column;gap:9px;padding:16px 14px;background:#1A1A1A;border:1px solid #2A2A2A;border-radius:15px;text-decoration:none;color:#fff;overflow:hidden}
+.wing-feature .tag{font-size:8px;letter-spacing:1.1px;font-weight:850;color:#9CA3AF}
+.wing-feature strong{font-size:19px;line-height:1.1;color:#fff;max-width:85%}
+.wing-feature p{font-size:10px;line-height:1.45;color:#9CA3AF;margin:0;max-width:95%}
+.wing-feature .cta{font-size:9px;font-weight:800;color:#fff;margin-top:auto}
+.wing-feature .art{position:absolute;right:10px;top:48px;color:#ffffff12;font-size:48px;font-weight:900}
+@media(max-width:360px){.wing-home-hero{padding:17px 12px}.wing-home-wallet{min-width:105px}.wing-shortcuts{gap:6px}.wing-shortcut b{font-size:9px}.wing-feature{padding:13px 11px;min-height:175px}.wing-feature strong{font-size:17px}}
+</style></head>
+<body class="wingo-home">
+<header class="home-topbar"><button class="home-icon-button" id="homeMenuButton" aria-label="Open menu">☰</button><a class="home-brand" href="/" aria-label="WIN&Go home"><span class="brand-mark">W</span><span>WIN<span class="home-brand-accent">&amp;Go</span></span></a><a class="home-inbox" href="/notifications" aria-label="Notifications">♧<i></i></a></header>
 <main class="home-shell">
-<section class="home-welcome"><div><span class="eyebrow">WELCOME TO</span><h1>WIN<span>&</span>Go</h1><p>Your next round starts here.</p></div><div class="home-balance"><span>Wallet balance</span><strong id="homeBalance">— <small>VC</small></strong><a href="/wallet">Wallet details&nbsp; ›</a></div></section>
-<section class="home-shortcuts" aria-label="Quick links">
-<a href="/play" class="shortcut"><span class="shortcut-icon icon-play">◉</span><b>Play WinGo</b><small>Start a round</small></a>
-<a href="/wallet" class="shortcut"><span class="shortcut-icon icon-wallet">◆</span><b>Wallet</b><small>Balance & activity</small></a>
-<a href="/referrals" class="shortcut"><span class="shortcut-icon icon-invite">♧</span><b>Invite friends</b><small>Referral centre</small></a>
-<a href="/results" class="shortcut"><span class="shortcut-icon icon-results">▤</span><b>Results</b><small>Rounds & charts</small></a>
+<section class="wing-home-hero"><div><span class="eyebrow">WELCOME TO</span><h1>WIN<span>&amp;Go</span></h1><p>Your next round starts here.</p></div><div class="wing-home-wallet"><small>Wallet balance</small><strong id="homeBalance">— <small>VC</small></strong><a href="/wallet">Wallet details&nbsp; ›</a></div></section>
+<section class="wing-shortcuts" aria-label="Quick links">
+<a href="/play" class="wing-shortcut play"><span class="wing-icon">◉</span><b>Play WinGo</b><small>Start a round</small></a>
+<a href="/wallet" class="wing-shortcut"><span class="wing-icon">◈</span><b>Wallet</b><small>Balance &amp; activity</small></a>
+<a href="/referrals" class="wing-shortcut"><span class="wing-icon">♧</span><b>Invite friends</b><small>Referral centre</small></a>
+<a href="/results" class="wing-shortcut"><span class="wing-icon">▤</span><b>Results</b><small>Rounds &amp; charts</small></a>
 </section>
-<section class="home-section-head"><div><span class="eyebrow">DISCOVER</span><h2>Featured for you</h2></div><a href="/help">Instructions&nbsp; ›</a></section>
-<section class="promo-grid">
-<a class="promo-card promo-indigo" href="/referrals"><span class="promo-kicker">WIN&Go COMMUNITY</span><strong>Invite &<br>celebrate</strong><span class="promo-desc">Share your invitation and follow your referral activity.</span><span class="promo-cta">Explore referrals&nbsp; ›</span><span class="promo-art art-coins" aria-hidden="true">✦　◈<br>　✧　◉</span></a>
-<a class="promo-card promo-violet" href="/wallet"><span class="promo-kicker">PLAYER CENTRE</span><strong>Your wallet,<br>at a glance</strong><span class="promo-desc">Review balance, requests and transaction history.</span><span class="promo-cta">Open wallet&nbsp; ›</span><span class="promo-art" aria-hidden="true">▣</span></a>
-<a class="promo-card promo-red" href="/play"><span class="promo-kicker">LIVE GAME MODES</span><strong>Ready for<br>the next round?</strong><span class="promo-desc">Choose 30 sec, 1 min, 3 min or 5 min WinGo.</span><span class="promo-cta">Enter game&nbsp; ›</span><span class="promo-art" aria-hidden="true">W</span></a>
-<a class="promo-card promo-blue" href="/results"><span class="promo-kicker">ROUND TRACKER</span><strong>Follow the<br>latest results</strong><span class="promo-desc">Check settled rounds and explore the chart.</span><span class="promo-cta">View results&nbsp; ›</span><span class="promo-art" aria-hidden="true">▥</span></a>
+<section class="wing-section-head"><div><span class="eyebrow">DISCOVER</span><h2>Featured for you</h2></div><a href="/help">Instructions&nbsp; ›</a></section>
+<section class="wing-feature-grid">
+<a class="wing-feature" href="/referrals"><span class="tag">WIN&amp;Go COMMUNITY</span><strong>Invite &amp; connect</strong><p>Share your invitation and follow your referral activity.</p><span class="cta">Explore community&nbsp; ›</span><span class="art" aria-hidden="true">✦</span></a>
+<a class="wing-feature" href="/wallet"><span class="tag">PLAYER CENTRE</span><strong>Your player hub</strong><p>Review your balance, requests and transaction history.</p><span class="cta">Open player centre&nbsp; ›</span><span class="art" aria-hidden="true">▣</span></a>
 </section>
-<section class="home-info-strip"><span class="info-symbol">✦</span><div><strong>Need a quick guide?</strong><p>Find game instructions, account help and common answers.</p></div><a href="/help" aria-label="Open instructions">›</a></section>
 </main>
-
-<script src="/js/api.js" defer></script><script src="/js/home-lobby.js" defer></script>
-<script src="/js/navigation.js" defer></script></body></html>
+<script src="/js/api.js" defer></script><script src="/js/home-lobby.js" defer></script><script src="/js/navigation.js" defer></script></body></html>
