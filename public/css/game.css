@@ -3,4 +3,4 @@
 .number-ball[data-selection="0"]{background:linear-gradient(135deg,#8e4fe6 0%,#8e4fe6 50%,#c72f3b 50%,#c72f3b 100%);border-color:#9a62e7;box-shadow:inset 0 2px 5px #fff4,inset 0 -4px 7px #0005,0 4px 9px #0007}
 .number-ball[data-selection="5"]{background:linear-gradient(135deg,#8e4fe6 0%,#8e4fe6 50%,#128552 50%,#128552 100%);border-color:#9a62e7;box-shadow:inset 0 2px 5px #fff4,inset 0 -4px 7px #0005,0 4px 9px #0007}
 .number-ball[data-selection="0"] .violet-mark,.number-ball[data-selection="5"] .violet-mark{display:none}
-.number-ball.selected{transform:translateY(-2px) scale(1.06);outline:2px solid #a5f3fc;outline-offset:2px;filter:brightness(1.13)}
+.number-ball.selected{transform:translateY(-2px) scale(1.06);outline:2px solid #f4d78b;outline-offset:2px;filter:brightness(1.13)}

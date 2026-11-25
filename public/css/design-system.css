@@ -1,22 +1,2 @@
 /* Shared WinGo design tokens. Layouts and page-specific styles remain in their own files. */
-:root{--wg-bg:#101010;--wg-panel:#1b1b1b;--wg-gold:#22d3ee;--wg-gold-soft:#a5f3fc;--wg-text:#f7f4ee;--wg-muted:#929292;--wg-line:#303030;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6}
-
-/* Shared Results-tab atmosphere across all player destinations. */
-html,body{background-color:#080d17!important}
-body,body.wg-game-page,body.wg-wallet-page,body.player-account-page,body.wg-transaction-page{background:radial-gradient(ellipse at 50% -18%,#25456d 0,transparent 42%),linear-gradient(180deg,#0a1322,#080d17 58%)!important;background-attachment:fixed!important;color:var(--text,#f4f7fc)}
-body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.14;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,#000,transparent 72%)}
-
-
-/* Recovery Fix 11: shared indigo / cyan / violet gradient theme */
-:root{
-  color-scheme:dark;
-  --bg:#0b1020;--panel:#121a31;--panel2:#182744;--panel3:#22345a;
-  --gold:#22d3ee;--gold2:#a5f3fc;--text:#f3f7ff;--muted:#a8b5cc;
-  --line:#33466b;--wg-bg:#0b1020;--wg-panel:#121a31;--wg-gold:#22d3ee;
-  --wg-wallet-bg:#0b1020;--wg-wallet-panel:#121a31;--wg-wallet-panel-2:#182744;
-  --wg-wallet-gold:#22d3ee;--game-bg:#0b1020;--game-panel:#121a31;
-  --game-panel-2:#182744;--game-gold:#22d3ee;--game-gold-bright:#a5f3fc;
-}
-html,body{background-color:#0b1020}
-body{background:radial-gradient(ellipse at 12% 0%,rgba(34,211,238,.18),transparent 38rem),radial-gradient(ellipse at 92% 18%,rgba(139,92,246,.20),transparent 34rem),linear-gradient(145deg,#0b1020 0%,#101a30 48%,#11152b 100%);color:#f3f7ff}
-.gold,.wg-brand,.wg-back,.page-caption,.wg-kicker,.balance-unit{color:#a5f3fc}
+:root{--wg-bg:#101010;--wg-panel:#1b1b1b;--wg-gold:#e5bd62;--wg-gold-soft:#f4d78b;--wg-text:#f7f4ee;--wg-muted:#929292;--wg-line:#303030;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6}

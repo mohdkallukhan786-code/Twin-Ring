@@ -1,7 +1,7 @@
 /* Phase 21 — premium dark player experience. UI-only overrides; game logic untouched. */
 :root{
   color-scheme:dark;
-  --bg:#080b14;--panel:#111827;--gold:#22d3ee;--gold2:#a5f3fc;
+  --bg:#080b14;--panel:#111827;--gold:#e9bd65;--gold2:#ffe3a0;
   --text:#f7f8fc;--muted:#9aa5b8;--line:rgba(190,205,230,.13);
   --green:#20c887;--red:#ff526b;--violet:#a879ff;--radius:18px;
   --surface:rgba(18,26,42,.88);
@@ -33,7 +33,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 .multiplier,.amount-chip,.quantity-control button,.random-btn,.tab,.switch-button{background:rgba(255,255,255,.055)!important;border:1px solid var(--line)!important;border-radius:10px!important;color:#dce3f1!important;transition:all .2s}
 .multiplier.active,.amount-chip.active,.tab.active,.switch-button.active{background:linear-gradient(135deg,rgba(233,189,101,.25),rgba(233,189,101,.09))!important;border-color:rgba(233,189,101,.65)!important;color:var(--gold2)!important;box-shadow:0 0 18px rgba(233,189,101,.1)}
 .bet-summary,.balance-card,.referral-hero{background:linear-gradient(130deg,rgba(233,189,101,.14),rgba(123,91,181,.12))!important;border:1px solid rgba(233,189,101,.23)!important;border-radius:15px!important}
-.confirm-btn,.primary-button,.primary,.share-button{background:linear-gradient(135deg,#a5f3fc 0%,#e2b65f 52%,#bd8737 100%)!important;color:#211707!important;border:1px solid rgba(255,238,190,.55)!important;border-radius:12px!important;font-weight:850!important;box-shadow:0 8px 20px rgba(204,153,65,.2),inset 0 1px rgba(255,255,255,.45)!important;transition:transform .18s,filter .18s,box-shadow .18s}
+.confirm-btn,.primary-button,.primary,.share-button{background:linear-gradient(135deg,#ffe3a0 0%,#e2b65f 52%,#bd8737 100%)!important;color:#211707!important;border:1px solid rgba(255,238,190,.55)!important;border-radius:12px!important;font-weight:850!important;box-shadow:0 8px 20px rgba(204,153,65,.2),inset 0 1px rgba(255,255,255,.45)!important;transition:transform .18s,filter .18s,box-shadow .18s}
 .confirm-btn:active,.primary-button:active,.primary:active,.share-button:active{transform:translateY(1px) scale(.985);filter:brightness(1.08)}
 .cancel-btn,.secondary-button,.secondary{background:rgba(255,255,255,.07)!important;border:1px solid var(--line)!important;border-radius:12px!important;color:#e4eaf5!important}
 input,select,textarea{background:rgba(4,10,20,.58)!important;color:var(--text)!important;border:1px solid rgba(174,192,222,.2)!important;border-radius:11px!important;min-height:44px}
