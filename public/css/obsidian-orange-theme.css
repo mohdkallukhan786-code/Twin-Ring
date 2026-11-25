@@ -1,141 +1,149 @@
-/* WIN&Go unified Obsidian + Safety Orange theme */
-:root{
- --wg-bg:#0A0A0A!important;--wg-panel:#1A1A1A!important;--wg-line:#2A2A2A!important;
- --wg-gold:#FF5A00!important;--wg-gold-soft:#FF5A00!important;
- --bg:#0A0A0A!important;--panel:#1A1A1A!important;--panel2:#1A1A1A!important;--panel3:#1A1A1A!important;
- --gold:#FF5A00!important;--gold2:#FF5A00!important;--text:#FFFFFF!important;--muted:#9CA3AF!important;--line:#2A2A2A!important;
- --green:#9CA3AF!important;--red:#9CA3AF!important;--violet:#9CA3AF!important;
- --game-bg:#0A0A0A!important;--game-panel:#1A1A1A!important;--game-panel-2:#1A1A1A!important;--game-gold:#FF5A00!important;--game-gold-bright:#FF5A00!important;
- color-scheme:dark;
-}
-html,body,body.wg-game-page,body.wg-wallet-page,body.player-account-page,body.wg-transaction-page{
- background:#0A0A0A!important;background-image:none!important;color:#FFFFFF!important;
-}
-body:before{display:none!important}
-:where(header,nav,.topbar,.topbar-inner,.home-topbar,.home-header,.bottom-nav,.player-bottom-nav,.home-bottom-nav,.player-bottom-nav,.modal,.dialog,.modal-content,.dialog-content,.popover,.dropdown-menu,.toast,.panel,.page-card,.account-card,.request-card,.transaction-card,.history-card,.result-card,.bet-card,.balance-card,.wallet-choice,.account-action,.quick-action,.shortcut,.promo-card,.feature-card,.home-info-strip,.bet-ticket-column,.selection-preview,.bet-summary,.round-card,.betting-panel,.results-panel,.how-panel,.game-section-nav,.system-announcement,.notice,.notification,.card,.tile){
- background:#1A1A1A!important;background-image:none!important;border-color:#2A2A2A!important;box-shadow:none;
-}
-:where(h1,h2,h3,h4,h5,h6,strong,b,label,.nav-item,.player-nav-label,.player-nav-icon,.shortcut b,.promo-card strong,.promo-kicker,.feature-card b){color:#FFFFFF}
-:where(p,small,.muted,.subtitle,.field-hint,.security-note,.promo-desc,.shortcut small,.feature-card small,.home-balance>span){color:#9CA3AF!important}
-a{color:inherit}
-:where(.gold,.wg-brand,.wg-back,.page-caption,.wg-kicker,.balance-unit,.eyebrow,.home-brand-accent,.home-welcome h1,.home-welcome h1 span,.home-balance a,.home-section-head>a,.promo-cta,.promo-kicker,.bonus-link,.workspace-kicker,.workspace-step,.selection-preview strong,.ticket-total strong,.bet-summary strong,.quick-action b,.quick-icon,.wallet-pill,.brand-mark){color:#FF5A00!important}
-:where(.brand-mark,.home-brand .brand-mark,.shortcut-icon,.shortcut-icon.icon-play,.quick-icon,.info-symbol,.account-emblem,.avatar){
- background:#FF5A00!important;color:#0A0A0A!important;border-color:#FF5A00!important;box-shadow:none!important;
-}
-:where(.shortcut-icon.icon-wallet,.shortcut-icon.icon-invite,.shortcut-icon.icon-results,.shortcut-icon.blue,.shortcut-icon.orange,.shortcut-icon.mint,.shortcut-icon.rose){
- background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #2A2A2A!important;
-}
-:where(.primary-button,.primary,.confirm-btn,.play-now,.wg-button--gold){
- background:#FF5A00!important;background-image:none!important;color:#FFFFFF!important;border:1px solid #FF5A00!important;box-shadow:none!important;
-}
-:where(.secondary-button,.secondary,.cancel-btn,.random-btn,.multiplier,.amount-chip,.mode,.tab,.switch-button,.dialog-close,.quantity-control,.quantity-control button){
- background:#1A1A1A!important;background-image:none!important;color:#FFFFFF!important;border-color:#2A2A2A!important;
-}
-:where(.active,.selected,.mode.active,.tab.active,.switch-button.active,.multiplier.active,.amount-chip.active,.nav-item.active){
- background:#262626!important;color:#FF5A00!important;border-color:#FF5A00!important;
-}
-:where(input,select,textarea,.form-control){
- background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #2A2A2A!important;
-}
-:where(input,select,textarea,.form-control):focus{border-color:#FF5A00!important;box-shadow:0 0 0 2px #FF5A0030!important}
-:where(.modal,.account-dialog,.wg-dialog,.toast,.system-announcement){background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #2A2A2A!important}
-:where(.bottom-nav,.player-bottom-nav,.home-bottom-nav){background:#1A1A1A!important;border-top:1px solid #2A2A2A!important}
-.player-nav-item,.bottom-nav .nav-item{color:#9CA3AF!important;background:transparent!important}
-.player-nav-item.is-active,.bottom-nav .nav-item.active{color:#FF5A00!important;background:#1A1A1A!important}
-.player-nav-item.is-active:before,.bottom-nav .nav-item.active:before{background:#FF5A00!important;box-shadow:none!important;height:3px!important}
-:where(.colour-bet,.number-ball,.size-bet){filter:grayscale(1)!important}
-:where(.status-pill,.green-dot,.gold-dot,.heading-dot){background:#FF5A00!important;color:#FFFFFF!important}
-:where(.promo-art,.home-inbox i){color:#9CA3AF!important}
-:focus-visible{outline-color:#FF5A00!important}
-
-
-/* ===== WIN&Go unified tactile Obsidian / Safety Orange finish ===== */
+/* WIN&Go global Obsidian / Safety Orange visual system
+   Visual-only overrides. Loaded last on every public HTML route. */
 :root{
   color-scheme:dark;
-  --wg-bg:#0A0A0A;
-  --wg-bg-deep:#0A0A0A;
-  --wg-panel:#1A1A1A;
-  --wg-panel-2:#1A1A1A;
-  --wg-panel-3:#1A1A1A;
-  --wg-surface:#1A1A1A;
-  --wg-line:#303030;
-  --wg-gold:#FF5A00;
-  --wg-gold-soft:#FF5A00;
-  --wg-text:#FFFFFF;
-  --wg-muted:#9CA3AF;
-  --bg:#0A0A0A; --panel:#1A1A1A; --panel2:#1A1A1A; --panel3:#1A1A1A;
-  --gold:#FF5A00; --gold2:#FF5A00; --text:#FFFFFF; --muted:#9CA3AF; --line:#303030;
+  --wg-bg:#0A0A0A; --wg-panel:#1A1A1A; --wg-panel-raised:#202020;
+  --wg-panel-recessed:#101010; --wg-line:#303030;
+  --wg-orange:#FF5A00; --wg-orange-bright:#FF6A1A; --wg-orange-deep:#C94300;
+  --wg-white:#FFFFFF; --wg-muted:#9CA3AF;
+  --bg:#0A0A0A; --panel:#1A1A1A; --panel2:#1A1A1A; --panel3:#202020;
+  --gold:#FF5A00; --gold2:#FF5A00; --wg-gold:#FF5A00; --wg-gold-soft:#FF5A00;
+  --text:#FFFFFF; --muted:#9CA3AF; --line:#303030;
   --game-bg:#0A0A0A; --game-panel:#1A1A1A; --game-panel-2:#1A1A1A;
   --game-gold:#FF5A00; --game-gold-bright:#FF5A00;
-  --wg-edge:inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 3px rgba(0,0,0,.62), 0 5px 12px rgba(0,0,0,.42);
-  --wg-edge-soft:inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 2px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.34);
-  --wg-orange-gloss:linear-gradient(155deg,#ff8748 0%,#FF5A00 48%,#d94300 100%);
+  --home-gold:#FF5A00; --wallet-gold:#FF5A00; --wg-wallet-gold:#FF5A00;
+  --wg-wallet-bg:#0A0A0A; --wg-wallet-panel:#1A1A1A; --wg-wallet-panel-2:#1A1A1A;
+  --wallet-panel:#1A1A1A; --wallet-line:#303030;
+  --wg-game-gold:#FF5A00; --wg-game-gold-deep:#C94300;
+  --game-line:#303030; --game-muted:#9CA3AF; --game-text:#FFFFFF;
+  --green:#9CA3AF; --red:#9CA3AF; --violet:#9CA3AF;
 }
-html,body{background:#0A0A0A!important;background-image:none!important;color:#FFFFFF!important}
-body,body:before,body:after{background-image:none!important}
-body:before{display:none!important}
-main,header,footer,nav,aside,section,article{color:#FFFFFF}
-:where(.home-header,.home-topbar,.topbar,.topbar-inner,.wg-header,.bottom-nav,.player-bottom-nav,.home-bottom-nav,.sidebar,.app-shell,.auth-card,.auth-wrap,.workspace,.page-shell,.page-header,.home-shell,.wg-game,.game-shell){
-  background-color:#0A0A0A!important;background-image:none!important;color:#FFFFFF!important
+html,body{
+  background:#0A0A0A!important; background-color:#0A0A0A!important;
+  background-image:none!important; color:#FFFFFF!important;
 }
-:where(.card,.panel,.page-card,.account-card,.request-card,.transaction-card,.history-card,.result-card,.bet-card,.balance-card,.wallet-choice,.account-action,.quick-action,.shortcut,.promo-card,.feature-card,.home-info-strip,.bet-ticket-column,.selection-preview,.bet-summary,.round-card,.betting-panel,.results-panel,.how-panel,.game-section-nav,.system-announcement,.notice,.notification,.tile,.auth-card,.wg-wallet,.wg-announcement,.wg-mode-section,.wg-game-card,.game-card,.wg-dialog,.modal,.modal-content,.dialog,.dialog-content,.popover,.dropdown-menu,.toast,.home-play-card,.wing-home-hero,.wing-shortcut,.home-shortcuts>a,.home-balance,.home-feature-grid>a){
+body:before,body:after{background-image:none!important}
+body,button,input,select,textarea{accent-color:#FF5A00}
+:where(header,.topbar,.topbar-inner,.home-topbar,.home-header,.page-topbar,
+ .bottom-nav,.player-bottom-nav,.home-bottom-nav,.wg-bottom-nav,.wg-topbar,
+ .page-shell,.home-shell,.player-account-shell,.wg-wallet-shell,.wg-transaction-shell,
+ .page-card,.account-card,.account-dialog,.account-reference-service,.account-history-tile,
+ .request-card,.transaction-card,.history-card,.result-card,.bet-card,.balance-card,
+ .wallet-choice,.account-action,.quick-action,.shortcut,.promo-card,.feature-card,
+ .wing-feature,.wing-shortcut,.wg-action-card,.wg-balance-card,.wg-panel,.wg-icon-disc,
+ .home-info-strip,.bet-ticket-column,.selection-preview,.bet-summary,.round-card,
+ .betting-panel,.results-panel,.how-panel,.game-section-nav,.system-announcement,
+ .notice,.notification,.card,.tile,.page-empty,.referral-hero,.referral-stats,
+ .referral-list,.referral-code,.wg-transaction-overview,.wg-transaction-list-section,
+ .wg-wallet-hero-card,.wg-wallet-action-grid,.account-service-grid,.account-shortcuts,
+ .account-history-grid,.home-feature-grid,.home-shortcuts,.promo-list,.feature-card,
+ .modal,.dialog,.modal-content,.dialog-content,.popover,.dropdown-menu,.toast){
   background-color:#1A1A1A!important;
   background-image:none!important;
   border-color:#303030!important;
   color:#FFFFFF!important;
-  box-shadow:var(--wg-edge)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),
+             inset 0 -2px 3px rgba(0,0,0,.58),
+             0 5px 12px rgba(0,0,0,.42)!important;
 }
-:where(.feature-card,.promo-card,.home-shortcuts>a,.wing-shortcut,.shortcut,.quick-action,.account-action,.tile,.action-tile,.wg-card,.wg-button,.primary-button,.secondary-button,.play-now,.bonus-link,.wallet-deposit,.wallet-withdraw,.nav-item,.player-nav-item,.home-bottom-nav a,.bottom-nav a){
-  transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease,background-color .14s ease!important;
+:where(.page-shell,.home-shell,.player-account-shell,.wg-wallet-shell,.wg-transaction-shell){
+  background:#0A0A0A!important; box-shadow:none!important; border-color:transparent!important;
 }
-:where(.feature-card,.promo-card,.home-shortcuts>a,.wing-shortcut,.shortcut,.quick-action,.account-action,.tile,.action-tile,.wg-card,.wg-button,.primary-button,.secondary-button,.play-now,.bonus-link,.wallet-deposit,.wallet-withdraw,.nav-item,.player-nav-item,.home-bottom-nav a,.bottom-nav a):active{
+:where(h1,h2,h3,h4,h5,h6,strong,b,label,.nav-item,.player-nav-label,
+ .player-nav-icon,.shortcut b,.promo-card strong,.promo-kicker,.feature-card b,
+ .page-heading,.account-section-heading,.wg-panel-heading,.wg-wallet-section-title,
+ .wg-transaction-heading,.wg-transaction-list-heading){color:#FFFFFF!important}
+:where(p,small,.muted,.subtitle,.field-hint,.security-note,.promo-desc,
+ .shortcut small,.feature-card small,.home-balance>span,.wg-muted,.wg-wallet-card-label,
+ .referral-note,.page-empty,.wg-transaction-footnote){color:#9CA3AF!important}
+:where(a,.text-button,.wg-text-link,.wg-back,.back-link){color:#FF5A00!important}
+:where(.gold,.wg-brand,.wg-back,.page-caption,.wg-kicker,.balance-unit,.eyebrow,
+ .home-brand-accent,.home-welcome h1,.home-welcome h1 span,.home-balance a,
+ .home-section-head>a,.promo-cta,.promo-kicker,.bonus-link,.workspace-kicker,
+ .workspace-step,.selection-preview strong,.ticket-total strong,.bet-summary strong,
+ .quick-action b,.quick-icon,.wallet-pill,.brand-mark,.referral-symbol,
+ .wg-transaction-kicker,.wg-wallet-section-title,.account-section-kicker,
+ .wg-brand-name,.home-brand){color:#FF5A00!important}
+:where(.brand-mark,.home-brand .brand-mark,.shortcut-icon,.shortcut-icon.icon-play,
+ .quick-icon,.info-symbol,.account-emblem,.avatar,.account-section-icon,
+ .wg-mark,.wg-action-icon,.wg-transaction-wallet-icon,.tile-icon,.wing-icon,
+ .referral-symbol){
+  background:linear-gradient(145deg,#FF7A32 0%,#FF5A00 48%,#C94300 100%)!important;
+  color:#FFFFFF!important; border:1px solid rgba(255,255,255,.18)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),
+             inset 0 -3px 5px rgba(100,25,0,.34),
+             0 4px 9px rgba(0,0,0,.5)!important;
+}
+:where(.shortcut-icon.icon-wallet,.shortcut-icon.icon-invite,.shortcut-icon.icon-results,
+ .shortcut-icon.blue,.shortcut-icon.orange,.shortcut-icon.mint,.shortcut-icon.rose,
+ .tile-icon.blue,.tile-icon.green,.tile-icon.orange,.tile-icon.red){
+  background:linear-gradient(145deg,#FF7A32 0%,#FF5A00 48%,#C94300 100%)!important;
+  color:#FFFFFF!important;border-color:rgba(255,255,255,.18)!important;
+}
+:where(.primary-button,.primary,.confirm-btn,.play-now,.wg-button--gold,.wg-button-primary,
+ .cta,.share-button,.button-primary){
+  background:linear-gradient(180deg,#FF7130 0%,#FF5A00 58%,#D94B00 100%)!important;
+  color:#FFFFFF!important;border:1px solid #FF7838!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),
+             inset 0 -2px 0 rgba(120,35,0,.35),0 5px 12px rgba(0,0,0,.45)!important;
+}
+:where(.secondary-button,.secondary,.cancel-btn,.random-btn,.multiplier,.amount-chip,
+ .mode,.tab,.switch-button,.dialog-close,.quantity-control,.quantity-control button,
+ .wg-button-quiet,.wg-tab,.wg-transaction-filter-row button){
+  background:#1A1A1A!important;color:#FFFFFF!important;border-color:#303030!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 3px rgba(0,0,0,.5),
+             0 3px 7px rgba(0,0,0,.3)!important;
+}
+:where(.active,.selected,.mode.active,.tab.active,.switch-button.active,.multiplier.active,
+ .amount-chip.active,.nav-item.active,.wg-tab.active,.is-active){
+  background:#262626!important;color:#FF5A00!important;border-color:#FF5A00!important;
+}
+:where(input,select,textarea,.form-control,.wg-input){
+  background:#101010!important;color:#FFFFFF!important;border:1px solid #303030!important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.58)!important;
+}
+:where(input,select,textarea,.form-control,.wg-input):focus{
+  border-color:#FF5A00!important;box-shadow:0 0 0 2px rgba(255,90,0,.2),inset 0 2px 5px rgba(0,0,0,.5)!important;
+}
+:where(.account-reference-balance,.wg-balance-card .wg-wallet-balance,
+ .wallet-balance,.home-balance,.account-balance-line,.balance-amount){
+  background:#101010!important;border:1px solid #303030!important;
+  box-shadow:inset 0 3px 9px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+:where(.bottom-nav,.player-bottom-nav,.home-bottom-nav,.wg-bottom-nav){
+  background:#1A1A1A!important;border-top:1px solid #303030!important;
+  box-shadow:0 -5px 16px rgba(0,0,0,.48)!important;
+}
+:where(.player-nav-item,.bottom-nav .nav-item,.wg-bottom-nav a){color:#9CA3AF!important}
+:where(.player-nav-item.is-active,.bottom-nav .nav-item.active,.wg-bottom-nav .active){
+  color:#FF5A00!important;background:#202020!important;
+}
+:where(.player-nav-item.is-active:before,.bottom-nav .nav-item.active:before){
+  background:#FF5A00!important;box-shadow:0 0 8px rgba(255,90,0,.35)!important;height:3px!important;
+}
+:where(.modal,.account-dialog,.wg-dialog,.toast,.system-announcement){
+  background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #303030!important;
+}
+:where(.status-pill,.green-dot,.gold-dot,.heading-dot,.wg-live-dot){
+  background:#FF5A00!important;color:#FFFFFF!important;
+}
+:where(.promo-art,.home-inbox i){color:#FF5A00!important}
+:where(.colour-bet,.number-ball,.size-bet){filter:grayscale(1)!important}
+:where(.wg-wallet-hero-orb,.wg-transaction-orb){background:#FF5A00!important;opacity:.12!important}
+:where(.referral-code,.referral-link-row,.wg-transaction-search,.wg-transaction-controls){
+  background:#101010!important;border-color:#303030!important;color:#FFFFFF!important;
+}
+:where(.action-tile,.wg-action-card,.shortcut,.feature-card,.promo-card,.wing-shortcut,
+ .wing-feature,.account-history-tile,.account-action,.tile,.nav-item,.player-nav-item,
+ .wg-bottom-nav a,.bottom-nav a,.player-bottom-nav a){
+  transition:transform .12s ease,filter .12s ease,box-shadow .12s ease!important;
+  cursor:pointer;
+}
+:where(.action-tile,.wg-action-card,.shortcut,.feature-card,.promo-card,.wing-shortcut,
+ .wing-feature,.account-history-tile,.account-action,.tile,.nav-item,.player-nav-item,
+ .wg-bottom-nav a,.bottom-nav a,.player-bottom-nav a):active{
   transform:translateY(2px)!important;
-  box-shadow:inset 0 2px 5px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.04)!important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.3)!important;
 }
-:where(h1,h2,h3,h4,h5,h6,strong,b,label,.nav-item,.player-nav-label,.player-nav-icon){color:#FFFFFF!important}
-:where(p,small,.muted,.subtitle,.field-hint,.security-note,.promo-desc,.shortcut small,.feature-card small,.home-balance>span,.home-balance small,.home-balance i){color:#9CA3AF!important}
-a{color:inherit}
-:where(.gold,.wg-brand,.wg-back,.page-caption,.wg-kicker,.balance-unit,.eyebrow,.home-brand-accent,.home-welcome h1 span,.home-brand>span:last-child>span,.home-balance a,.home-section-head>a,.promo-cta,.promo-kicker,.bonus-link,.workspace-kicker,.workspace-step,.selection-preview strong,.ticket-total strong,.bet-summary strong,.quick-action b,.wallet-pill,.brand-mark,.wordmark-amp,.wg-wordmark .wordmark-amp,.wing-home-hero h1 span,.wing-home-hero .hero-accent){color:#FF5A00!important}
-:where(.brand-mark,.home-brand .brand-mark,.shortcut-icon,.shortcut-icon.icon-play,.quick-icon,.info-symbol,.account-emblem,.avatar,.wing-icon,.wg-icon,.action-icon,.icon-box){
-  background:var(--wg-orange-gloss)!important;color:#FFFFFF!important;border:1px solid #ff7636!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -3px 5px rgba(90,20,0,.42),0 4px 9px rgba(0,0,0,.48)!important;
-  text-shadow:0 1px 1px rgba(0,0,0,.22)
-}
-:where(.shortcut-icon.icon-wallet,.shortcut-icon.icon-invite,.shortcut-icon.icon-results,.shortcut-icon.blue,.shortcut-icon.orange,.shortcut-icon.mint,.shortcut-icon.rose){
-  background:var(--wg-orange-gloss)!important;color:#FFFFFF!important;border:1px solid #ff7636!important
-}
-:where(.primary-button,.primary,.confirm-btn,.play-now,.wg-button--gold,.wallet-deposit,.wing-shortcut.play .wing-icon){
-  background:var(--wg-orange-gloss)!important;color:#FFFFFF!important;border:1px solid #ff7636!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 5px rgba(90,20,0,.38),0 5px 12px rgba(0,0,0,.42)!important
-}
-:where(.secondary-button,.secondary,.cancel-btn,.random-btn,.multiplier,.amount-chip,.mode,.tab,.switch-button,.dialog-close,.quantity-control,.quantity-control button){
-  background:#1A1A1A!important;background-image:none!important;color:#FFFFFF!important;border-color:#303030!important;box-shadow:var(--wg-edge-soft)!important
-}
-:where(.active,.selected,.mode.active,.tab.active,.switch-button.active,.multiplier.active,.amount-chip.active,.nav-item.active,.player-nav-item.is-active,.bottom-nav .nav-item.active){
-  background:#242424!important;color:#FF5A00!important;border-color:#FF5A00!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 3px rgba(0,0,0,.58),0 3px 8px rgba(0,0,0,.35)!important
-}
-:where(input,select,textarea,.form-control){
-  background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #303030!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.5)!important
-}
-:where(input,select,textarea,.form-control):focus{border-color:#FF5A00!important;box-shadow:0 0 0 2px rgba(255,90,0,.18),inset 0 2px 5px rgba(0,0,0,.5)!important}
-:where(.modal,.account-dialog,.wg-dialog,.toast,.system-announcement,.modal-content,.dialog-content){background:#1A1A1A!important;color:#FFFFFF!important;border:1px solid #303030!important;box-shadow:0 18px 50px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.12)!important}
-:where(.bottom-nav,.player-bottom-nav,.home-bottom-nav){background:#1A1A1A!important;border-top:1px solid #303030!important;box-shadow:0 -5px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10)!important}
-.player-nav-item,.bottom-nav .nav-item{color:#9CA3AF!important;background:transparent!important}
-.player-nav-item.is-active,.bottom-nav .nav-item.active{color:#FF5A00!important;background:#242424!important}
-.player-nav-item.is-active:before,.bottom-nav .nav-item.active:before{background:#FF5A00!important;box-shadow:0 0 8px rgba(255,90,0,.32)!important;height:3px!important}
-:where(.colour-bet,.number-ball,.size-bet,[class*="color-"],[class*="colour-"]){filter:grayscale(1)!important}
-:where(.status-pill,.green-dot,.gold-dot,.heading-dot,.live-indicator i){background:#FF5A00!important;color:#FFFFFF!important}
-:where(.home-balance,.wing-home-wallet,.wg-wallet,.wallet-balance,.balance-subbox,.wallet-details-box){background:#111111!important;border-color:#303030!important;box-shadow:inset 0 3px 9px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.05)!important}
-:where(.home-play-card,.wing-home-hero){border:1px solid #FF5A00!important;background:#1A1A1A!important}
-:where(.home-header,.home-topbar,.wg-header,.topbar){border-bottom:1px solid #303030!important}
-:where(.wallet-details-link,.instructions-link,.home-section-head>a,.home-balance a,.bonus-link){color:#FF5A00!important}
 :focus-visible{outline:2px solid #FF5A00!important;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){:where(.feature-card,.promo-card,.home-shortcuts>a,.wing-shortcut,.shortcut,.quick-action,.account-action,.tile,.action-tile,.wg-card,.wg-button,.primary-button,.secondary-button,.play-now,.bonus-link,.wallet-deposit,.wallet-withdraw,.nav-item,.player-nav-item,.home-bottom-nav a,.bottom-nav a){transition:none!important}}
-
-/* Native controls and dynamically rendered action surfaces share the same press feedback. */
-:where(button,a[role="button"],[role="button"],.wg-modes .mode,.round-selector,.action-tile,.home-shortcuts a,.wing-shortcut,.home-feature-grid a,.home-bottom-nav .nav-item,.player-bottom-nav .player-nav-item):active{
-  transform:translateY(2px)!important;
-  box-shadow:inset 0 2px 5px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.04)!important;
-}
-:where(.wg-wordmark,.home-brand,.wing-home-hero h1,.home-welcome h1) .brand-mark,
-:where(.wg-wordmark,.home-brand) .wordmark-amp{color:#FF5A00!important}
+::selection{background:#FF5A00;color:#FFFFFF}
