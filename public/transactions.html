@@ -3,48 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a1322">
+<meta name="theme-color" content="#0a1424">
 <title>Transactions · WIN&amp;Go</title>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/layout.css">
 <link rel="stylesheet" href="/css/pages.css">
 <link rel="stylesheet" href="/css/history.css">
 <link rel="stylesheet" href="/css/accessibility.css">
-<link rel="stylesheet" href="/css/twin-ring-redesign.css"><link rel="stylesheet" href="/css/design-system.css"></head>
-<body>
+<link rel="stylesheet" href="/css/twin-ring-redesign.css">
+<link rel="stylesheet" href="/css/design-system.css">
+<link rel="stylesheet" href="/css/wallet-subpage.css">
+</head>
+<body class="wg-transaction-page">
 <header class="page-topbar">
 <a class="back-link" href="/account.html" aria-label="Back to account">‹</a>
 <div class="brand"><span class="brand-mark">W</span><span class="wg-brand-name">WIN&amp;Go</span></div>
-<span class="page-caption">PLAYER</span>
+<span class="page-caption">WALLET</span>
 </header>
-<main class="page-shell">
-<header class="page-heading"><div><h1>Transactions</h1><p>Your recorded virtual-coin balance changes. These are test coins only.</p></div></header>
-<section class="page-card">
-<div class="transaction-toolbar">
-<div class="transaction-search-wrap"><span aria-hidden="true">⌕</span><input id="transactionSearch" type="search" inputmode="search" autocomplete="off" placeholder="Search type or reference" aria-label="Search transactions"></div>
-<button class="confirm-btn transaction-refresh" id="refreshTransactions" type="button"><span aria-hidden="true">↻</span> Refresh</button>
-</div>
-<div class="transaction-filter-row" role="group" aria-label="Transaction category">
-<button class="transaction-filter active" data-filter="all" type="button">All</button>
-<button class="transaction-filter" data-filter="deposit" type="button">Deposits</button>
-<button class="transaction-filter" data-filter="withdrawal" type="button">Withdrawals</button>
-<button class="transaction-filter" data-filter="game" type="button">Game</button>
-<button class="transaction-filter" data-filter="other" type="button">Other</button>
-</div>
-<div class="transaction-summary-head"><div><strong>Recent activity</strong><small id="transactionSummary" role="status" aria-live="polite">Loading transaction history…</small></div><label class="transaction-direction"><span class="sr-only">Direction</span><select id="transactionFilter" aria-label="Filter by credit or debit"><option value="all">All activity</option><option value="credit">Credits</option><option value="debit">Debits</option></select></label></div>
-<div id="transactionsList" class="transaction-list"><div class="page-empty">Loading transactions…</div></div>
-<p class="transaction-footnote">Only posted ledger entries appear here. Pending deposit or withdrawal requests are shown on their respective wallet pages.</p>
+<main class="wg-transaction-shell">
+<header class="wg-transaction-heading">
+<p class="wg-transaction-kicker">WALLET ACTIVITY</p>
+<h1>Transactions</h1>
+<p>Every recorded change to your virtual-coin balance, all in one place.</p>
+</header>
+<section class="wg-transaction-overview" aria-label="Transaction overview">
+<div><span class="wg-transaction-orb">↕</span><div><small>LEDGER RECORDS</small><strong id="transactionCount">—</strong><span id="transactionSummary" role="status" aria-live="polite">Loading your activity…</span></div></div>
+<button class="wg-transaction-refresh" id="refreshTransactions" type="button"><span>↻</span> Refresh</button>
 </section>
-<section class="page-card"><a class="page-link" href="/wallet"><span class="page-icon">◆</span><span><strong>Open wallet</strong><small>Balance and virtual coin requests</small></span></a></section>
+<section class="wg-transaction-controls" aria-label="Filter transactions">
+<label class="wg-transaction-search"><span>⌕</span><input id="transactionSearch" type="search" placeholder="Search type or reference…" autocomplete="off"></label>
+<div class="wg-transaction-filter-row">
+<label class="wg-transaction-filter-label" for="transactionFilter">SHOW</label>
+<select id="transactionFilter" aria-label="Filter transactions">
+<option value="all">All activity</option>
+<option value="deposit">Deposits</option>
+<option value="withdrawal">Withdrawals</option>
+<option value="game">Game activity</option>
+<option value="credit">All credits</option>
+<option value="debit">All debits</option>
+<option value="request">Coin requests</option>
+</select>
+</div>
+</section>
+<section class="wg-transaction-list-section">
+<div class="wg-transaction-list-heading"><h2>Recent activity</h2><span>Latest 50 entries</span></div>
+<div id="transactionsList" class="wg-transaction-list"><div class="page-empty">Loading transactions…</div></div>
+</section>
+<section class="wg-transaction-footnote"><span>i</span><p>All balances and transactions shown here are virtual coins only. Pending requests appear in request history and are not counted as completed ledger credits.</p></section>
+<a class="wg-transaction-wallet-link" href="/wallet"><span class="wg-transaction-wallet-icon">◆</span><span><strong>Back to wallet</strong><small>View balance and manage coin requests</small></span><b>›</b></a>
 </main>
-<nav class="bottom-nav" aria-label="Main navigation">
-<a class="nav-item" data-nav="home" href="/"><span>🎮</span>Play</a>
-<a class="nav-item" data-nav="results" href="/results"><span>📊</span>Results</a>
-<a class="nav-item" data-nav="mybets" href="/my-bets"><span>📜</span>My Bets</a>
-<a class="nav-item" data-nav="wallet" href="/wallet"><span>◆</span>Wallet</a>
-<a class="nav-item" data-nav="profile" href="/account.html"><span>♙</span>Profile</a>
-</nav>
-<script>document.querySelectorAll('[data-nav]').forEach(n=>n.classList.toggle('active',n.dataset.nav==='wallet'));</script>
-<script src="/js/navigation.js" defer></script>
 <script src="/js/transactions-page.js" defer></script>
-</body></html>
+<script src="/js/navigation.js" defer></script>
+</body>
+</html>
