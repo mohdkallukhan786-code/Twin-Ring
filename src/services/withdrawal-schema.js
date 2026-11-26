@@ -4,6 +4,29 @@
 // source allocations are preserved; this module never rewrites balances.
 async function ensureWithdrawalSchema(db) {
   await db.query(`
+    -- A fresh database may reach admin initialization before the player wallet
+    -- routes have created these tables. Create the base tables first so the
+    -- additive ALTERs and indexes below are safe on both fresh and existing DBs.
+    CREATE TABLE IF NOT EXISTS withdrawal_requests (
+      id BIGSERIAL PRIMARY KEY,
+      player_id BIGINT NOT NULL REFERENCES players(id),
+      amount_vc BIGINT NOT NULL CHECK(amount_vc BETWEEN 110 AND 50000),
+      status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+      admin_note VARCHAR(250),
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS withdrawal_requests_player_created_idx
+      ON withdrawal_requests(player_id,created_at DESC);
+    CREATE TABLE IF NOT EXISTS withdrawal_source_allocations (
+      id BIGSERIAL PRIMARY KEY,
+      withdrawal_id BIGINT NOT NULL REFERENCES withdrawal_requests(id) ON DELETE CASCADE,
+      source_id BIGINT NOT NULL REFERENCES wallet_sources(id),
+      amount_vc BIGINT NOT NULL CHECK(amount_vc > 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(withdrawal_id,source_id)
+    );
+
     ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS bank_account_holder VARCHAR(120);
     ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS bank_name VARCHAR(120);
     ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS bank_account_number VARCHAR(40);
