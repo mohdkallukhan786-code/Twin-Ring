@@ -1,5 +1,9 @@
-/* Shared Cyber Yellow + Royal Dark Blue design tokens. */
-:root{color-scheme:dark;--wg-bg:#00296b;--wg-panel:#003f88;--wg-panel-raised:#00509d;--wg-gold:#fdc500;--wg-gold-soft:#ffd500;--wg-text:#ffffff;--wg-muted:#b9cde6;--wg-line:#24558b;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6;--bg:#00296b;--panel:#003f88;--panel2:#00509d;--panel3:#00509d;--gold:#fdc500;--gold2:#ffd500;--text:#ffffff;--muted:#b9cde6;--line:#24558b;--game-bg:#00296b;--game-panel:#003f88;--game-panel-2:#00509d;--game-gold:#fdc500;--game-gold-bright:#ffd500;--wg-wallet-bg:#00296b;--wg-wallet-panel:#003f88;--wg-wallet-panel-2:#00509d;--wg-wallet-gold:#fdc500}
-html,body{background-color:#00296b!important}
-body,body.wg-game-page,body.wg-wallet-page,body.player-account-page,body.wg-transaction-page{background:radial-gradient(ellipse at 85% -12%,rgba(0,80,157,.92) 0,transparent 48%),radial-gradient(ellipse at 8% 45%,rgba(0,63,136,.62) 0,transparent 55%),linear-gradient(155deg,#00296b 0%,#003f88 58%,#00296b 100%)!important;background-attachment:fixed!important;color:#fff}
-body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.10;background-image:linear-gradient(#ffd50012 1px,transparent 1px),linear-gradient(90deg,#ffd50012 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(to bottom,#000,transparent 72%)}
+/* Shared Cyber Yellow + Royal Dark Blue design system. */
+:root{color-scheme:dark;--wg-bg:#00296b;--wg-panel:#003f88;--wg-panel-raised:#00509d;--wg-gold:#fdc500;--wg-gold-soft:#ffd500;--wg-text:#ffffff;--wg-muted:#c6d8ef;--wg-line:#2d65a0;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6;--bg:#00296b;--panel:#003f88;--panel2:#00509d;--panel3:#00509d;--gold:#fdc500;--gold2:#ffd500;--text:#ffffff;--muted:#c6d8ef;--line:#2d65a0;--game-bg:#00296b;--game-panel:#003f88;--game-panel-2:#00509d;--game-gold:#fdc500;--game-gold-bright:#ffd500;--wg-wallet-bg:#00296b;--wg-wallet-panel:#003f88;--wg-wallet-panel-2:#00509d;--wg-wallet-gold:#fdc500}
+html{background:#00296b}
+body{background:radial-gradient(ellipse at 82% -8%,rgba(0,80,157,.72) 0,transparent 42%),radial-gradient(ellipse at 8% 42%,rgba(0,63,136,.48) 0,transparent 48%),linear-gradient(145deg,#00296b 0%,#00366f 46%,#00296b 100%);background-attachment:fixed;color:#fff}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.075;background-image:linear-gradient(#ffd50012 1px,transparent 1px),linear-gradient(90deg,#ffd50012 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(to bottom,#000,transparent 76%)}
+button,input,select,textarea{accent-color:#fdc500}
+input,select,textarea{color:#fff}
+input:focus,select:focus,textarea:focus{border-color:#ffd500!important;box-shadow:0 0 0 3px #ffd50020!important}
+button:focus-visible,a:focus-visible{outline:2px solid #ffd500;outline-offset:3px}

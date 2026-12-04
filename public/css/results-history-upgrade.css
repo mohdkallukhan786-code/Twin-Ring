@@ -14,7 +14,7 @@
 .recent-result.red,.result-number-chip.red{color:#ff8991;background:linear-gradient(145deg,#003f88 0%,#00296b 100%);border-color:#24558b;}
 .recent-result.green,.result-number-chip.green{color:#79e7b1;background:linear-gradient(145deg,#003f88,#00296b);border-color:#24558b;}
 .recent-result.violet-result,.result-number-chip.violet{color:#fff;background:linear-gradient(135deg,#8a4be2 0 50%,#00296b 50% 100%);border-color:#24558b;}
-.results-chart-card{overflow:hidden;}
+.results-chart-card{overflow:hidden;background:radial-gradient(circle at 100% 0%,#00509d55 0,transparent 44%),linear-gradient(145deg,#003f88,#00296b);border:1px solid #6ba0d055;border-radius:18px;box-shadow:0 12px 28px #00183d66;}
 .results-chart-wrap{width:100%;padding:6px 2px 0;overflow:hidden;}
 .results-chart{display:block;width:100%;height:auto;overflow:visible;}
 .chart-grid{stroke:#ffffff1b;stroke-width:1;stroke-dasharray:4 5;}
@@ -42,5 +42,5 @@
 .bet-history-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.bet-history-grid div{background:#00296b;border:1px solid #24558b0b;}.bet-history-grid strong{font-size:11px;font-variant-numeric:tabular-nums;}
 .bet-history-result{align-items:center;}.bet-history-result>span{display:flex;flex-direction:column;gap:4px;}.bet-history-result>span:first-child{align-items:flex-start;}.bet-history-result>span:nth-child(2){align-items:center;}.bet-history-result>span:last-child{align-items:flex-end;text-align:right;}.bet-history-result small{font-size:9px;color:var(--wg-muted);}.bet-history-result strong{font-size:12px;}.bet-outcome{font-size:10px;font-weight:900;letter-spacing:.5px;}.bet-outcome.won{color:#68dda5;}.bet-outcome.lost{color:#ff858d;}.bet-outcome.accepted{color:#ffd500;}.bet-net{font-size:11px;font-weight:900;font-variant-numeric:tabular-nums;}
 @media(max-width:480px){.results-toolbar{grid-template-columns:minmax(0,1fr) auto;}.recent-result{min-height:42px;border-radius:8px;}.recent-result span{font-size:15px;}.recent-result small{font-size:7px;}.history-filter-grid{grid-template-columns:1fr 1fr;}.history-filter-grid .page-filter{grid-column:1/-1;}.bet-summary-item{padding:10px 7px;}.bet-summary-item strong{font-size:13px;}.bet-history-grid{gap:5px;}.bet-history-grid div{padding:8px 5px;}.bet-history-grid strong{font-size:10px;}.bet-history-selection small{margin-left:0;}}
-@media(max-width:350px){.recent-results-list{gap:2px;}.recent-result{min-height:38px;}.recent-result span{font-size:13px;}.recent-result small{font-size:6px;}.bet-history-grid{grid-template-columns:1fr 1fr;}.bet-history-grid div:last-child{grid-column:1/-1;}}
+@media(max-width:350px){.recent-results-list{gap:2px;}.recent-result{min-height:38px;background:linear-gradient(145deg,#00509d 0%,#003f88 58%,#00296b 100%);border:1px solid #6ba0d066;box-shadow:inset 0 1px #ffffff18,0 6px 14px #00183d77;}.recent-result span{font-size:13px;}.recent-result small{font-size:6px;}.bet-history-grid{grid-template-columns:1fr 1fr;}.bet-history-grid div:last-child{grid-column:1/-1;}}
 .result-number-chip.violet-result{color:#fff;background:linear-gradient(135deg,#8a4be2 0 50%,#00296b 50% 100%);border-color:#24558b;}
