@@ -6,7 +6,7 @@
   const items = [
     { id: 'home', label: 'Home', href: '/', icon: '⌂' },
     { id: 'play', label: 'Play', href: '/play', icon: '◉' },
-    { id: 'invite', label: 'Invite Friends', href: '/referrals', icon: '✦' },
+    { id: 'promotion', label: 'Invite Friends', href: '/referrals', icon: '✦' },
     { id: 'wallet', label: 'Wallet', href: '/wallet', icon: '◈' },
     { id: 'account', label: 'Account', href: '/account.html', icon: '◎' }
   ];
@@ -15,7 +15,7 @@
     const path = pathname.replace(/\/$/, '') || '/';
     if (path === '/' || path === '/home.html' || path === '/index.html') return 'home';
     if (path === '/play' || path === '/play.html' || path === '/results' || path === '/results.html' || path === '/my-bets' || path === '/my-bets.html' || path === '/game-history' || path === '/game-history.html') return 'play';
-    if (path === '/referrals' || path === '/referrals.html') return 'invite';
+    if (path === '/referrals' || path === '/referrals.html') return 'promotion';
     if (path === '/wallet' || path.startsWith('/wallet/') || path === '/transactions' || path === '/transactions.html') return 'wallet';
     return 'account';
   }
