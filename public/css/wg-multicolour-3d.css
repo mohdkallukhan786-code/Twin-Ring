@@ -1,0 +1,163 @@
+/* WIN&Go — balanced multicolour, warm jewel-tone 3D button system.
+   Visual-only layer. Loaded last across public pages; no game logic changes. */
+:root{
+  --wg-warm-gold:#ffd66b;
+  --wg-warm-orange:#ff922e;
+  --wg-warm-red:#e84b3c;
+  --wg-warm-deep:#8f281f;
+  --wg-blue:#318cff;
+  --wg-cyan:#35d5e8;
+  --wg-purple:#8954e9;
+  --wg-pink:#e94ca7;
+  --wg-teal:#16bda7;
+  --wg-slate:#596579;
+  --wg-button-radius:12px;
+}
+
+/* Consistent raised geometry and tactile interaction across player + admin UI. */
+:where(
+  button,
+  .btn,.primary-button,.secondary-button,.confirm-btn,.cancel-btn,
+  .primary,.secondary,.button-primary,.button-secondary,
+  .wg-button,.wg-button-primary,.wg-button-secondary,.wg-button--gold,
+  .wg-button-gold,.wg-button-quiet,.wg-button-outline,
+  .play-now,.share-button,.logout-btn,.mobile-logout-btn,
+  .admin-top-button,.home-icon-button,.random-btn,
+  .amount-chip,.multiplier,.switch-button,.tab,.wg-tab,
+  .mode,.colour-bet,.size-bet,.quantity-control button,
+  .quick-action,.account-action,.action-tile,.shortcut,
+  .home-shortcuts a,.wing-shortcut,.player-nav-item,.nav-item,
+  .wallet-choice,.wallet-action,.deposit-btn,.withdraw-btn,
+  .claim-btn,.bonus-btn,.reward-btn,.vip-btn,.promo-cta,
+  .game-action,.bet-action,.stake-option
+){
+  border-radius:var(--wg-button-radius);
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,border-color .16s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* Default action: the selected Gold → Orange → Red signature gradient. */
+:where(
+  button:not(.tab):not(.mode):not(.amount-chip):not(.multiplier):not(.colour-bet):not(.size-bet),
+  .primary-button,.primary,.btn-primary,.button-primary,
+  .wg-button-primary,.wg-button--gold,.wg-button-gold,
+  .confirm-btn,.play-now,.share-button,.claim-btn,.bonus-btn,.reward-btn,
+  .deposit-btn,.wallet-deposit,.submit-btn,.login-btn,.register-btn
+){
+  color:#32160b!important;
+  background:linear-gradient(112deg,#ffe58a 0%,#ffc04d 27%,#ff8b2d 62%,#e84b3c 100%)!important;
+  border:1px solid rgba(255,230,164,.86)!important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.72),
+    inset 0 -3px 0 rgba(125,42,17,.24),
+    0 4px 0 #a94324,
+    0 8px 17px rgba(232,91,37,.27)!important;
+  font-weight:850;
+  text-shadow:0 1px rgba(255,255,255,.2);
+}
+
+/* Secondary actions: blue + cyan + violet to keep the palette genuinely varied. */
+:where(
+  .secondary-button,.secondary,.btn-secondary,.button-secondary,
+  .wg-button-secondary,.wg-button-quiet,.random-btn,.switch-button,
+  .admin-top-button,.home-icon-button,.account-action,.quick-action,
+  .action-tile,.wallet-choice,.wallet-action
+){
+  color:#fff!important;
+  background:linear-gradient(112deg,#3479ed 0%,#28b9e7 52%,#7654df 100%)!important;
+  border:1px solid rgba(160,218,255,.62)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),
+    inset 0 -3px 0 rgba(18,45,119,.30),
+    0 4px 0 #234a9a,0 8px 17px rgba(48,119,218,.26)!important;
+}
+
+/* Destructive / withdrawal actions: ruby → coral → warm red. */
+:where(.cancel-btn,.logout-btn,.mobile-logout-btn,.withdraw-btn,.wallet-withdraw,
+       .btn-danger,.button-danger,.danger,.delete-btn,.remove-btn){
+  color:#fff!important;
+  background:linear-gradient(112deg,#ff9a82 0%,#f45c65 48%,#bd294b 100%)!important;
+  border:1px solid rgba(255,190,183,.68)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.40),
+    inset 0 -3px 0 rgba(91,13,37,.34),
+    0 4px 0 #8e203d,0 8px 17px rgba(204,48,78,.27)!important;
+}
+
+/* VIP / premium / referral: purple + magenta + a little blue. */
+:where(.vip-btn,.referral-btn,.invite-btn,.premium-btn,.special-btn){
+  color:#fff!important;
+  background:linear-gradient(112deg,#4f55d9 0%,#9450e5 48%,#e34da6 100%)!important;
+  border:1px solid rgba(225,190,255,.65)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.44),
+    inset 0 -3px 0 rgba(63,22,109,.30),
+    0 4px 0 #542b9b,0 8px 17px rgba(137,65,207,.28)!important;
+}
+
+/* Tabs, modes and chips: distinct jewel colours with a clear selected state. */
+:where(.tab,.wg-tab,.mode,.amount-chip,.multiplier,.switch-button){
+  color:#eaf2ff!important;
+  background:linear-gradient(145deg,rgba(54,78,120,.96),rgba(31,43,70,.98))!important;
+  border:1px solid rgba(143,173,220,.30)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 rgba(8,15,32,.8),0 5px 10px rgba(0,0,0,.22)!important;
+}
+:where(.tab.active,.wg-tab.active,.mode.active,.amount-chip.active,.multiplier.active,.switch-button.active){
+  color:#32160b!important;
+  background:linear-gradient(112deg,#ffe58a,#ffad3e 58%,#ed5a43)!important;
+  border-color:#ffe0a0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.68),0 3px 0 #a94324,0 7px 15px rgba(232,91,37,.24)!important;
+}
+
+/* Shortcuts and icon tiles get alternating accents instead of one green wash. */
+:where(.shortcut-icon,.quick-icon,.tile-icon,.wg-action-icon,.account-section-icon,
+       .info-symbol,.wing-icon,.referral-symbol){
+  border:1px solid rgba(255,255,255,.30)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.36),
+    inset 0 -3px 0 rgba(0,0,0,.20),0 4px 10px rgba(0,0,0,.28)!important;
+}
+:where(.shortcut:nth-child(4n+1) .shortcut-icon,.shortcut-icon.blue,.tile-icon.blue){
+  background:linear-gradient(145deg,#54caff,#2875e8)!important;color:#fff!important;
+}
+:where(.shortcut:nth-child(4n+2) .shortcut-icon,.shortcut-icon.orange,.tile-icon.orange){
+  background:linear-gradient(145deg,#ffe27a,#ff8b32)!important;color:#44200b!important;
+}
+:where(.shortcut:nth-child(4n+3) .shortcut-icon,.shortcut-icon.rose,.tile-icon.red){
+  background:linear-gradient(145deg,#ff9bb0,#d83c70)!important;color:#fff!important;
+}
+:where(.shortcut:nth-child(4n+4) .shortcut-icon,.shortcut-icon.mint,.tile-icon.green){
+  background:linear-gradient(145deg,#43dfc3,#168eaa)!important;color:#073d42!important;
+}
+
+/* Bet colour controls retain their game meaning, but gain raised 3D depth. */
+:where(.colour-bet,.size-bet,.stake-option,.bet-action){
+  border:1px solid rgba(255,255,255,.28)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),
+    inset 0 -3px 0 rgba(0,0,0,.20),0 4px 0 rgba(0,0,0,.42),
+    0 8px 15px rgba(0,0,0,.24)!important;
+  font-weight:850;
+}
+:where(button,.btn,.primary-button,.secondary-button,.confirm-btn,.cancel-btn,
+       .wg-button,.play-now,.share-button,.random-btn,.amount-chip,.multiplier,
+       .switch-button,.tab,.wg-tab,.mode,.colour-bet,.size-bet,.quick-action,
+       .account-action,.action-tile,.shortcut,.home-shortcuts a,.wing-shortcut,
+       .player-nav-item,.nav-item):not(:disabled):not([aria-disabled="true"]):hover{
+  filter:brightness(1.10) saturate(1.12);
+  transform:translateY(-2px);
+}
+:where(button,.btn,.primary-button,.secondary-button,.confirm-btn,.cancel-btn,
+       .wg-button,.play-now,.share-button,.random-btn,.amount-chip,.multiplier,
+       .switch-button,.tab,.wg-tab,.mode,.colour-bet,.size-bet,.quick-action,
+       .account-action,.action-tile,.shortcut,.home-shortcuts a,.wing-shortcut,
+       .player-nav-item,.nav-item):not(:disabled):active{
+  transform:translateY(2px) scale(.985);
+  filter:brightness(.98);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.24),0 1px 0 rgba(0,0,0,.35)!important;
+}
+:where(button:disabled,.btn:disabled,[aria-disabled="true"]){
+  filter:saturate(.35);
+  opacity:.58;
+  cursor:not-allowed;
+}
+@media(prefers-reduced-motion:reduce){
+  :where(button,.btn,.primary-button,.secondary-button,.wg-button,.play-now,.tab,.mode){
+    transition:none!important;
+  }
+}
