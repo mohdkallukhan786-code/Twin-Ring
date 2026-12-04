@@ -43,7 +43,7 @@
   try{
    const response=await fetch('/api/wallet/transactions?limit=50',{credentials:'same-origin',headers:{Accept:'application/json'}});
    const data=await response.json().catch(()=>({}));
-   if(response.status===401){list.innerHTML='<div class="wg-transaction-empty"><strong>Sign in to view transactions</strong><small><a href="/account.html">Log in or create an account</a></small></div>';summary.textContent='Sign-in required';count.textContent='—';return;}
+   if(response.status===401){const loginUrl='/account.html?return='+encodeURIComponent(location.pathname+location.search);list.innerHTML=`<div class="wg-transaction-empty"><strong>Sign in to view transactions</strong><small><a href="${loginUrl}">Log in or create an account</a></small></div>`;summary.textContent='Sign-in required';count.textContent='—';return;}
    if(!response.ok)throw new Error(data.error||'Could not load transaction history.');
    transactions=Array.isArray(data.transactions)?data.transactions:[];render();
   }catch(error){list.innerHTML=`<div class="wg-transaction-empty"><strong>${esc(error.message||'Transaction history is unavailable.')}</strong><small>Please try again.</small></div>`;summary.textContent='Unable to load transactions';count.textContent='—';}

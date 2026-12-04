@@ -35,7 +35,7 @@
   $('resultsChart').innerHTML='<div class="page-empty">Loading chart…</div>';
   $('resultsTable').innerHTML='<div class="page-empty">Loading rounds…</div>';
   try{const d=await window.WinGoApi.history(mode),rows=Array.isArray(d.rounds)?d.rounds:[];renderLastTen(rows);renderChart(rows);renderTable(rows);$('resultsModeLabel').textContent=`WinGo ${modeLabel(mode)}`;}
-  catch(e){const message=e?.status===401?'Please sign in to view game results.':'Could not load results. Check your connection and try again.';['lastTen','resultsChart','resultsTable'].forEach(id=>$(id).innerHTML=`<div class="page-empty">${message}</div>`)}
+  catch(e){const message=e?.status===401?'Please sign in to view game results.':'Could not load results. Check your connection and try again.';const login=e?.status===401?`<br><a href="/account.html?return=${encodeURIComponent(location.pathname+location.search)}">Log in or create account</a>`:'';['lastTen','resultsChart','resultsTable'].forEach(id=>$(id).innerHTML=`<div class="page-empty">${message}${login}</div>`)}
   finally{button.disabled=false;button.textContent='Refresh'}
  }
  $('refreshResults').addEventListener('click',load);$('resultsMode').addEventListener('change',load);load();

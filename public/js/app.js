@@ -155,7 +155,7 @@
   if(busy)return;
   if(!$('agreeCheckbox').checked)return window.WinGoUI.modal('Agreement required','Please agree to the game rules before continuing.');
   const s=window.WinGoState;if(!s.activeSelection)return window.WinGoUI.toast('Please select a colour, number, Big or Small first.');
-  if(!player){window.WinGoUI.modal('Login required','Please log in to your account before placing a bet. Your virtual coins and bet history are linked to your account.');return;}
+  if(!player){const target=new URL('/account.html',location.origin);target.searchParams.set('return',location.pathname+location.search);location.assign(target.pathname+target.search);return;}
   if(!currentRound||currentRound.status!=='open'||new Date(currentRound.bettingClosesAt||currentRound.closesAt).getTime()<=Date.now()){window.WinGoUI.toast('Betting is closed. Wait for the next round.');await loadRound();return;}
   const stake=s.unitAmount*s.multiplier*s.quantity;
   if(!Number.isSafeInteger(stake)||stake<1||stake>1000000)return window.WinGoUI.toast('Bet must be between 1 and 1,000,000 VC.');
@@ -167,7 +167,7 @@
    const tracked=readPendingIds();tracked.add(String(d.bet.id));writePendingIds(tracked);
    window.WinGoUI.modal('BET ACCEPTED',`${d.bet.selection} · ${d.bet.stakeVC.toLocaleString('en-IN')} VC stake\nService fee: ${d.bet.serviceFeeVC} VC\nTotal deducted: ${d.totalCostVC.toLocaleString('en-IN')} VC\nPeriod: ${d.bet.periodId}\nYour result popup will appear automatically after settlement.`);
    await refreshPlayer();await loadHistory();
-  }catch(e){window.WinGoUI.modal(e.status===401?'Login required':'Bet not placed',e.message);if(e.status===401)player=null;}
+  }catch(e){if(e.status===401){player=null;const target=new URL('/account.html',location.origin);target.searchParams.set('return',location.pathname+location.search);location.assign(target.pathname+target.search);}else{window.WinGoUI.modal('Bet not placed',e.message);}}
   finally{busy=false;$('confirmButton').disabled=false;$('confirmButton').textContent='Confirm';}
  }
  $('confirmButton').addEventListener('click',submitBet);

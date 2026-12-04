@@ -5,7 +5,7 @@
     try {
       const response = await fetch("/api/referrals/me", { credentials: "same-origin", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
-      if (response.status === 401) { location.href = "/account.html"; return; }
+      if (response.status === 401) { const target=new URL("/account.html",location.origin);target.searchParams.set("return",location.pathname+location.search);location.replace(target.pathname+target.search);return; }
       if (!response.ok) throw new Error(data.error || "Could not load invitations.");
       const dailyResponse = await fetch("/api/referrals/daily-reward", { credentials: "same-origin", headers: { Accept: "application/json" } });
       const daily = await dailyResponse.json().catch(() => ({}));
