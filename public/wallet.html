@@ -22,33 +22,8 @@
       <p>Manage your virtual coins, deposits and withdrawals securely.</p>
     </section>
 
-    <section class="wg-panel wg-auth-panel" id="accountPanel">
-      <div class="wg-panel-heading">
-        <span class="wg-icon-disc">◈</span>
-        <div><p class="wg-kicker">PLAYER ACCESS</p><h2 id="heading">Welcome to WIN&amp;Go</h2></div>
-      </div>
-      <p class="wg-muted" id="subtitle">Sign in to view your wallet and manage requests.</p>
-      <div class="wg-tabs" role="tablist" aria-label="Account action">
-        <button type="button" class="wg-tab active" id="loginTab" role="tab" aria-selected="true">Log in</button>
-        <button type="button" class="wg-tab" id="registerTab" role="tab" aria-selected="false">Create account</button>
-      </div>
-      <form id="accountForm" novalidate>
-        <label for="phoneNumber">Phone number</label>
-        <input class="wg-input" id="phoneNumber" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" maxlength="20" required>
-        <div id="referralCodeWrap" hidden>
-          <label for="referralCode">Invitation code <span>Optional</span></label>
-          <input class="wg-input" id="referralCode" name="referralCode" type="text" maxlength="12" autocomplete="off" placeholder="Enter invitation code">
-        </div>
-        <label for="password">Password</label>
-        <input class="wg-input" id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="At least 8 characters" required>
-        <div id="confirmWrap" hidden>
-          <label for="confirmPassword">Confirm password</label>
-          <input class="wg-input" id="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Enter password again">
-        </div>
-        <button class="wg-button wg-button-primary wg-full" id="submitButton" type="submit">Log in <span>→</span></button>
-        <p class="wg-message" id="formMessage" role="status" aria-live="polite"></p>
-      </form>
-      <p class="wg-security-note"><span>●</span> Your account is protected. Never share your password or verification codes.</p>
+    <section class="wg-panel wg-muted" id="walletLoading" role="status" aria-live="polite">
+      Checking your account…
     </section>
 
     <section class="wg-panel wg-signed-panel" id="signedInPanel" hidden>
