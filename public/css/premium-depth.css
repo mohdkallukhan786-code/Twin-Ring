@@ -1,0 +1,78 @@
+/* WIN&Go premium depth layer — visual-only, safe to load after page styles. */
+:root{
+  --wg-3d-gold:#ffd987;
+  --wg-3d-gold-mid:#e9a83f;
+  --wg-3d-gold-deep:#98551d;
+  --wg-3d-ink:#101b19;
+  --wg-3d-glow:rgba(255,190,83,.28);
+}
+:where(button,.btn,.button,[role="button"],a.primary-button,a.secondary-button,
+       .primary-button,.secondary-button,.wg-button,.home-icon-button,
+       .confirm-btn,.primary,.secondary,.wallet-deposit,.wallet-withdraw,
+       .mode,.quick-action,.account-action,.shortcut,.nav-item){
+  position:relative;
+  isolation:isolate;
+  transform:translateY(0);
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease,border-color .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+:where(button,.btn,.button,[role="button"],a.primary-button,a.secondary-button,
+       .primary-button,.secondary-button,.wg-button,.home-icon-button,
+       .confirm-btn,.primary,.secondary,.wallet-deposit,.wallet-withdraw,
+       .mode,.quick-action,.account-action,.shortcut,.nav-item):not(:disabled):not([aria-disabled="true"]):hover{
+  transform:translateY(-2px);
+  filter:brightness(1.12) saturate(1.08);
+  box-shadow:0 10px 22px rgba(0,0,0,.38),0 0 0 1px rgba(255,217,135,.16),inset 0 1px rgba(255,255,255,.32);
+}
+:where(button,.btn,.button,[role="button"],a.primary-button,a.secondary-button,
+       .primary-button,.secondary-button,.wg-button,.home-icon-button,
+       .confirm-btn,.primary,.secondary,.wallet-deposit,.wallet-withdraw,
+       .mode,.quick-action,.account-action,.shortcut,.nav-item):not(:disabled):not([aria-disabled="true"]):active{
+  transform:translateY(1px) scale(.985);
+  filter:brightness(.98);
+  box-shadow:inset 0 3px 7px rgba(0,0,0,.34),0 1px 2px rgba(0,0,0,.3);
+}
+:where(button,.btn,.button,.primary-button,.wg-button,.confirm-btn,.primary,.wallet-deposit){
+  box-shadow:inset 0 1px rgba(255,255,255,.34),inset 0 -3px rgba(0,0,0,.16),
+             0 5px 0 rgba(80,42,12,.52),0 9px 18px rgba(0,0,0,.3);
+  text-shadow:0 1px rgba(0,0,0,.18);
+}
+:where(.secondary-button,.secondary,.wallet-withdraw,.wg-button-quiet,.icon-btn,.home-icon-button){
+  box-shadow:inset 0 1px rgba(255,255,255,.17),inset 0 -2px rgba(0,0,0,.25),
+             0 4px 0 rgba(0,0,0,.32),0 8px 16px rgba(0,0,0,.24);
+}
+:where(button,a,[role="button"],input,select,textarea):focus-visible{
+  outline:2px solid var(--wg-3d-gold) !important;
+  outline-offset:3px !important;
+  box-shadow:0 0 0 5px rgba(255,190,83,.17),0 8px 20px rgba(0,0,0,.28);
+}
+:where(.brand-mark,.wg-brand,.wg-wordmark .brand-mark,.home-brand .brand-mark,
+       .side-brand .brand-mark,.brand .brand-mark){
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 0 10px var(--wg-3d-glow));
+  text-shadow:0 1px 0 rgba(255,255,255,.24),0 3px 8px rgba(0,0,0,.42);
+}
+:where(.brand,.wg-brand,.wg-wordmark,.home-brand,.side-brand,.wg-brand-name){
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.34));
+  font-weight:850;
+  letter-spacing:-.025em;
+}
+:where(.page-card,.account-card,.panel,.card,.tile,.feature-card,.promo-card,
+       .wg-panel,.wg-wallet,.balance-card,.bet-card,.round-card,.request-card,
+       .transaction-card,.history-card,.result-card,.modal-content,.dialog-content){
+  box-shadow:inset 0 1px rgba(255,255,255,.075),inset 0 -1px rgba(0,0,0,.22),
+             0 12px 28px rgba(0,0,0,.30) !important;
+}
+:where(.wg-wallet,.balance-card,.home-balance,.wg-wallet-hero-card){
+  border-color:rgba(255,204,119,.34) !important;
+}
+:where(.wg-icon-disc,.icon-btn,.home-icon-button,.refresh-balance){
+  box-shadow:inset 0 1px rgba(255,255,255,.2),0 4px 0 rgba(0,0,0,.28),0 8px 16px rgba(0,0,0,.22);
+}
+:where(button:disabled,[aria-disabled="true"]){
+  cursor:not-allowed;
+  filter:saturate(.55);
+  opacity:.68;
+}
+@media (prefers-reduced-motion:reduce){
+  :where(button,.btn,.button,[role="button"],a,.brand-mark){transition:none !important}
+}
