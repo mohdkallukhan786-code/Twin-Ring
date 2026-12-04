@@ -6,7 +6,7 @@
   const items = [
     { id: 'home', label: 'Home', href: '/', icon: '⌂' },
     { id: 'play', label: 'Play', href: '/play', icon: '◉' },
-    { id: 'promotion', label: 'Promotion', href: '/referrals', icon: '✦' },
+    { id: 'invite', label: 'Invite Friends', href: '/referrals', icon: '✦' },
     { id: 'wallet', label: 'Wallet', href: '/wallet', icon: '◈' },
     { id: 'account', label: 'Account', href: '/account.html', icon: '◎' }
   ];
@@ -14,8 +14,8 @@
   function currentSection(pathname) {
     const path = pathname.replace(/\/$/, '') || '/';
     if (path === '/' || path === '/home.html' || path === '/index.html') return 'home';
-    if (path === '/play' || path === '/play.html') return 'play';
-    if (path === '/referrals' || path === '/referrals.html') return 'promotion';
+    if (path === '/play' || path === '/play.html' || path === '/results' || path === '/results.html' || path === '/my-bets' || path === '/my-bets.html' || path === '/game-history' || path === '/game-history.html') return 'play';
+    if (path === '/referrals' || path === '/referrals.html') return 'invite';
     if (path === '/wallet' || path.startsWith('/wallet/') || path === '/transactions' || path === '/transactions.html') return 'wallet';
     return 'account';
   }
