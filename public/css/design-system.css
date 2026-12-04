@@ -1,8 +1,4 @@
-/* Shared WinGo design tokens. Layouts and page-specific styles remain in their own files. */
-:root{--wg-bg:#101010;--wg-panel:#1b1b1b;--wg-gold:#e5bd62;--wg-gold-soft:#f4d78b;--wg-text:#f7f4ee;--wg-muted:#929292;--wg-line:#303030;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6}
-
-/* Shared Results-tab atmosphere across all player destinations. */
-html,body{background-color:#080d17!important}
-body,body.wg-game-page,body.wg-wallet-page,body.player-account-page,body.wg-transaction-page{background:radial-gradient(ellipse at 50% -18%,#25456d 0,transparent 42%),linear-gradient(180deg,#0a1322,#080d17 58%)!important;background-attachment:fixed!important;color:var(--text,#f4f7fc)}
-body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.14;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,#000,transparent 72%)}
-
+/* WIN&Go shared palette — matched to the Home lobby. */
+:root{color-scheme:dark;--wg-bg:#101010;--wg-panel:#1b1b1b;--wg-panel-2:#252525;--wg-gold:#e5bd62;--wg-gold-soft:#f4d78b;--wg-text:#f7f4ee;--wg-muted:#929292;--wg-line:#303030;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6;--bg:#101010;--panel:#1b1b1b;--panel2:#252525;--panel3:#2b2924;--gold:#e5bd62;--gold2:#f4d78b;--text:#f7f4ee;--muted:#929292;--line:#303030}
+html,body{background-color:#101010!important}
+body,body.wg-game-page,body.wg-wallet-page,body.player-account-page,body.wg-transaction-page{background:#101010!important;color:#f7f4ee}
