@@ -253,3 +253,14 @@ body:not(.wg-game-page) :where(.page-topbar,.topbar,.pagebar){background:rgba(10
 @media(max-width:600px){
   body:not(.wg-game-page) dialog.account-dialog{width:calc(100vw - 28px);max-width:none;padding:20px!important}
 }
+
+
+/* Phase 3 review: bring the Account "Enter wallet" link in line with Play's
+   raised gold primary action. Backgrounds are intentionally not touched. */
+body.player-account-page:not(.wg-game-page) .account-balance-line>a{
+  color:#282113!important;
+  border:1px solid #f0d99b!important;
+  background:linear-gradient(115deg,#ecd393 0%,#d9b66a 52%,#c39a50 100%)!important;
+  box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 0 #8b682d44,0 5px 16px #c49a5030!important;
+  font-weight:800!important;
+}
