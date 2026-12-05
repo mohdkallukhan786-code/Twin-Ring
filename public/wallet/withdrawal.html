@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a1322">
+  <title>Withdrawal · WIN&Go</title>
+  <link rel="stylesheet" href="/css/design-system.css">
+  <link rel="stylesheet" href="/css/wallet-subpage.css">
+</head>
+<body class="wg-wallet-page wg-wallet-service-page wg-withdrawal-page">
+  <header class="wg-topbar">
+    <a class="wg-back" href="/wallet" aria-label="Back to wallet">‹</a>
+    <a class="wg-brand" href="/" aria-label="WIN&Go home"><span class="wg-mark">W</span><span>WIN<span>&amp;Go</span></span></a>
+    <span class="wg-top-label">WALLET</span>
+  </header>
+
+  <main class="wg-wallet-shell">
+    <section class="wg-page-intro wg-service-intro">
+      <p class="wg-kicker">WALLET SERVICES / 02</p>
+      <h1>Withdrawal <span>request</span></h1>
+      <p id="pageSubtitle">Check your eligible balance, save payout details and track requests.</p>
+    </section>
+
+    <div id="authRequired" class="wg-panel wg-alert" hidden>
+      <span class="wg-alert-icon">!</span><div><strong>Sign in required</strong><p>Sign in to your account before requesting a withdrawal.</p><a href="/wallet">Go to wallet <span>→</span></a></div>
+    </div>
+
+    <section id="pageContent" hidden>
+      <section class="wg-panel wg-service-panel wg-eligibility-panel">
+        <div class="wg-section-heading"><span class="wg-step">01</span><div><p class="wg-kicker">WITHDRAWAL STATUS</p><h2>Eligibility overview</h2><p>Your current eligibility and wagering progress.</p></div></div>
+        <div class="wg-eligibility-hero"><div><span>AVAILABLE TO WITHDRAW</span><strong id="withdrawEligible">0 VC</strong><small>Maximum request amount is also subject to the 50,000 VC limit.</small></div><span class="wg-eligibility-mark">✓</span></div>
+        <div class="wg-metric-grid wg-withdraw-metrics">
+          <div class="wg-metric"><span>Wagering remaining</span><strong id="withdrawWagerRemaining">0 VC</strong></div>
+          <div class="wg-metric"><span>Current balance</span><strong id="withdrawPlaying">0 VC</strong></div>
+          <div class="wg-metric wg-legacy-metric" aria-hidden="true"><span>Legacy balance field</span><strong id="withdrawLocked">0 VC</strong></div>
+        </div>
+        <div class="wg-info-note"><span>i</span><p>Only eligible coins can be requested. Winning-bet wagering progress is reflected in the eligibility calculation.</p></div>
+      </section>
+
+      <section class="wg-panel wg-service-panel">
+        <div class="wg-section-heading"><span class="wg-step">02</span><div><p class="wg-kicker">PAYOUT DESTINATION</p><h2>Bank account details</h2><p>Save the account details for an administrator-arranged payout.</p></div></div>
+        <div id="savedBankAccount" class="wg-saved-bank" hidden></div>
+        <form id="bankAccountForm" class="wg-form wg-form-compact">
+          <label for="bankAccountHolder">Account holder name</label>
+          <input class="wg-input" id="bankAccountHolder" maxlength="120" autocomplete="name" required placeholder="Name as shown on bank account">
+          <label for="bankName">Bank name</label>
+          <input class="wg-input" id="bankName" maxlength="120" placeholder="Enter bank name" required>
+          <div class="wg-form-row">
+            <div><label for="bankAccountNumber">Account number</label><input class="wg-input" id="bankAccountNumber" inputmode="numeric" autocomplete="off" maxlength="34" required placeholder="Account number"></div>
+            <div><label for="confirmBankAccountNumber">Confirm number</label><input class="wg-input" id="confirmBankAccountNumber" inputmode="numeric" autocomplete="off" maxlength="34" required placeholder="Re-enter number"></div>
+          </div>
+          <label for="bankIfsc">IFSC code</label>
+          <input class="wg-input" id="bankIfsc" maxlength="11" autocapitalize="characters" placeholder="e.g. SBIN0001234" required>
+          <label for="bankAccountType">Account type</label>
+          <select class="wg-input" id="bankAccountType"><option value="savings">Savings</option><option value="current">Current</option></select>
+          <button class="wg-button wg-button-secondary wg-full" id="saveBankButton" type="submit">Save bank details <span>→</span></button>
+          <p id="bankMessage" class="wg-message" role="status" aria-live="polite"></p>
+        </form>
+        <button type="button" id="changeBankButton" class="wg-button wg-button-secondary wg-full" hidden>Change bank details</button>
+      </section>
+
+      <section class="wg-panel wg-service-panel">
+        <div class="wg-section-heading"><span class="wg-step">03</span><div><p class="wg-kicker">NEW REQUEST</p><h2>Request withdrawal</h2><p>Choose an amount within your eligible balance.</p></div></div>
+        <form id="withdrawalForm" class="wg-form">
+          <label for="withdrawalAmount">Withdrawal amount <span>Min 110 · Max 50,000 VC</span></label>
+          <div class="wg-input-wrap"><input class="wg-input" id="withdrawalAmount" type="number" min="110" max="50000" step="1" required placeholder="Enter amount"><span>VC</span></div>
+          <p class="wg-helper">Your request will be reviewed by an administrator. Payout is arranged separately; no automatic bank transfer is made.</p>
+          <button class="wg-button wg-button-primary wg-full" id="withdrawalButton" type="submit">Submit withdrawal request <span>→</span></button>
+          <p id="withdrawalMessage" class="wg-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="wg-panel wg-service-panel">
+        <div class="wg-section-heading"><span class="wg-step">04</span><div><p class="wg-kicker">REQUEST TRACKER</p><h2>Withdrawal activity</h2><p>Track pending, approved and rejected requests.</p></div></div>
+        <div id="withdrawalHistory" class="wg-request-list" aria-live="polite">Loading requests…</div>
+      </section>
+    </section>
+  </main>
+
+  <nav class="wg-bottom-nav" aria-label="Main navigation">
+    <a href="/" data-nav="home"><span>⌂</span>Home</a><a href="/results" data-nav="results"><span>◷</span>Results</a><a href="/my-bets" data-nav="mybets"><span>▤</span>My Bets</a><a href="/wallet" class="active" data-nav="wallet"><span>◈</span>Wallet</a><a href="/account.html" data-nav="profile"><span>◎</span>Account</a>
+  </nav>
+  <script src="/js/wallet-subpage.js" defer></script>
+</body>
+</html>
