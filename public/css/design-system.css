@@ -1,5 +1,8 @@
-/* Shared Cyber Yellow + Royal Dark Blue design tokens. */
-:root{color-scheme:dark;--wg-bg:#071b1a;--wg-panel:#10352f;--wg-panel-raised:#145447;--wg-gold:#bd9651;--wg-gold-soft:#f0d18c;--wg-text:#ffffff;--wg-muted:#c6d7d0;--wg-line:#285047;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6;--bg:#071b1a;--panel:#10352f;--panel2:#145447;--panel3:#145447;--gold:#bd9651;--gold2:#f0d18c;--text:#ffffff;--muted:#c6d7d0;--line:#285047;--game-bg:#071b1a;--game-panel:#10352f;--game-panel-2:#145447;--game-gold:#bd9651;--game-gold-bright:#f0d18c;--wg-wallet-bg:#071b1a;--wg-wallet-panel:#10352f;--wg-wallet-panel-2:#145447;--wg-wallet-gold:#bd9651}
-html,body{background-color:#071b1a!important}
-body,body.wg-game-page,body.wg-wallet-page,body.player-account-page,body.wg-transaction-page{background:radial-gradient(ellipse at 85% -12%,rgba(20,84,71,.92) 0,transparent 48%),radial-gradient(ellipse at 8% 45%,rgba(16,53,47,.62) 0,transparent 55%),linear-gradient(155deg,#071b1a 0%,#10352f 58%,#071b1a 100%)!important;background-attachment:fixed!important;color:#fff}
-body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.10;background-image:linear-gradient(#f0d18c12 1px,transparent 1px),linear-gradient(90deg,#f0d18c12 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(to bottom,#000,transparent 72%)}
+/* Shared WinGo design tokens. Layouts and page-specific styles remain in their own files. */
+:root{--wg-bg:#101010;--wg-panel:#1b1b1b;--wg-gold:#e5bd62;--wg-gold-soft:#f4d78b;--wg-text:#f7f4ee;--wg-muted:#929292;--wg-line:#303030;--wg-green:#21a66a;--wg-red:#e54b58;--wg-violet:#8e4fe6}
+
+/* Shared Results-tab atmosphere across all player destinations. */
+html,body{background-color:#080d17!important}
+body,body.wg-game-page,body.wg-wallet-page,body.player-account-page,body.wg-transaction-page{background:radial-gradient(ellipse at 50% -18%,#25456d 0,transparent 42%),linear-gradient(180deg,#0a1322,#080d17 58%)!important;background-attachment:fixed!important;color:var(--text,#f4f7fc)}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.14;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,#000,transparent 72%)}
+
