@@ -1,1 +1,0 @@
-(()=>{document.querySelectorAll('a[href="/wallet"]').forEach(a=>a.setAttribute('href','/wallet'));})();
