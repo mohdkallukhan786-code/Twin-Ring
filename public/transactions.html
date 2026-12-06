@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d17">
+<title>Transactions · WIN&amp;Go</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/history.css">
+<link rel="stylesheet" href="/css/accessibility.css">
+<link rel="stylesheet" href="/css/twin-ring-redesign.css">
+<link rel="stylesheet" href="/css/design-system.css">
+<link rel="stylesheet" href="/css/wallet-subpage.css">
+<link rel="stylesheet" href="/css/wg-play-theme.css"></head>
+<body class="wg-transaction-page">
+<header class="page-topbar">
+<a class="back-link" href="/account.html" aria-label="Back to account">‹</a>
+<div class="brand"><span class="brand-mark">W</span><span class="wg-brand-name">WIN&amp;Go</span></div>
+<span class="page-caption">WALLET</span>
+</header>
+<main class="wg-transaction-shell">
+<header class="wg-transaction-heading">
+<p class="wg-transaction-kicker">WALLET ACTIVITY</p>
+<h1>Transactions</h1>
+<p>Every recorded change to your virtual-coin balance, all in one place.</p>
+</header>
+<section class="wg-transaction-overview" aria-label="Transaction overview">
+<div><span class="wg-transaction-orb">↕</span><div><small>LEDGER RECORDS</small><strong id="transactionCount">—</strong><span id="transactionSummary" role="status" aria-live="polite">Loading your activity…</span></div></div>
+<button class="wg-transaction-refresh" id="refreshTransactions" type="button"><span>↻</span> Refresh</button>
+</section>
+<section class="wg-transaction-controls" aria-label="Filter transactions">
+<label class="wg-transaction-search"><span>⌕</span><input id="transactionSearch" type="search" placeholder="Search type or reference…" autocomplete="off"></label>
+<div class="wg-transaction-filter-row">
+<label class="wg-transaction-filter-label" for="transactionFilter">SHOW</label>
+<select id="transactionFilter" aria-label="Filter transactions">
+<option value="all">All activity</option>
+<option value="deposit">Deposits</option>
+<option value="withdrawal">Withdrawals</option>
+<option value="game">Game activity</option>
+<option value="credit">All credits</option>
+<option value="debit">All debits</option>
+<option value="request">Coin requests</option>
+</select>
+</div>
+</section>
+<section class="wg-transaction-list-section">
+<div class="wg-transaction-list-heading"><h2>Recent activity</h2><span>Latest 50 entries</span></div>
+<div id="transactionsList" class="wg-transaction-list"><div class="page-empty">Loading transactions…</div></div>
+</section>
+<section class="wg-transaction-footnote"><span>i</span><p>All balances and transactions shown here are virtual coins only. Pending requests appear in request history and are not counted as completed ledger credits.</p></section>
+<a class="wg-transaction-wallet-link" href="/wallet"><span class="wg-transaction-wallet-icon">◆</span><span><strong>Back to wallet</strong><small>View balance and manage coin requests</small></span><b>›</b></a>
+</main>
+<script src="/js/transactions-page.js" defer></script>
+<script src="/js/navigation.js" defer></script>
+</body>
+</html>
