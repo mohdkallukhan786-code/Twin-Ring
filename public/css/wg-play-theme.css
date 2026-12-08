@@ -1,0 +1,266 @@
+/* WIN&Go shared visual theme — derived from the untouched Play page.
+   Source of truth: public/css/game-pdf-match.css + Play's active design tokens.
+   Visual-only overrides. No routes, scripts, API behaviour, game rules or data logic. */
+:root{
+  --game-bg:#171a1d;
+  --game-panel:#202529;
+  --game-panel-2:#272d31;
+  --game-line:#394146;
+  --game-gold:#d9b66a;
+  --game-gold-bright:#f0d99b;
+  --game-gold-ink:#211a0d;
+  --game-muted:#a6adb0;
+  --game-text:#f5f3ed;
+  --game-green:#25b77d;
+  --game-red:#e35b63;
+  --game-violet:#9b70d7;
+  --game-shadow:0 16px 38px #0003;
+  --wg-shared-bg:radial-gradient(ellipse at 50% -18%,#25456d 0,transparent 42%),linear-gradient(180deg,#0a1322 0%,#080d17 58%);
+}
+html{min-height:100%;background:#080d17!important;color-scheme:dark}
+body:not(.wg-game-page){min-height:100vh;color:var(--game-text)!important;background:var(--wg-shared-bg)!important;background-attachment:fixed!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+body:not(.wg-game-page)::before{pointer-events:none}
+/* Keep structural wrappers transparent so every page shares Play's navy atmosphere. */
+body:not(.wg-game-page) :where(.app-shell,.home-shell,.page-shell,.wallet-shell,.wg-wallet-shell,.account-shell,.agent-wrap,.admin-wrap){background:transparent!important}
+/* Play-matched graphite surfaces. */
+body:not(.wg-game-page) :where(
+ .panel,.card,.page-card,.account-card,.auth-card,.wg-panel,.main-card,.content-card,
+ .stat-card,.balance-card,.transaction-card,.history-card,.result-card,.bet-card,
+ .notice-card,.request-card,.promo-card,.feature-card,.shortcut-card,.welcome-card,
+ .table-panel,.table-wrap,.table-container,.empty-state,.empty-card,.info-card,
+ .referral-card,.referral-hero,.referral-stats,.referral-code,.wallet-card,
+ .wg-balance-card,.wg-balance-strip,.wg-transaction-overview,.wg-transaction-list-section,
+ .account-history-tile,.account-reference-list,.account-reference-service,
+ .account-feedback-reference,.account-history-grid,.account-service-grid,
+ .modal,.dialog,.modal-content,.dialog-content,.popup,.popup-content,.stake-popup,
+ .toast,.popover,.dropdown-menu,.notification-card,.message-card
+ ){
+ color:var(--game-text)!important;
+ background:linear-gradient(145deg,#252b2f 0%,#1f2428 100%)!important;
+ border-color:#394146!important;
+ box-shadow:var(--game-shadow)!important;
+}
+/* Wallet, balance and highlighted information cards use the same warm graphite/gold treatment as Play. */
+body:not(.wg-game-page) :where(.balance-card,.wg-balance-card,.wg-balance-strip,.wallet-hero,.wallet-summary,.account-balance){
+ background:linear-gradient(118deg,#34312a 0%,#252a2c 46%,#202629 100%)!important;
+ border:1px solid #e4c77b38!important;
+ box-shadow:var(--game-shadow)!important;
+}
+/* Headers, sidebars and navigation use Play's dark glass / graphite treatment. */
+body:not(.wg-game-page) :where(.topbar,.home-topbar,.home-header,.wg-header,.wg-topbar,.page-topbar,.account-topbar,.header,.admin-header){
+ color:var(--game-text)!important;
+ background:rgba(10,19,34,.94)!important;
+ border-color:#ffffff16!important;
+ box-shadow:0 10px 28px #0005!important;
+ backdrop-filter:blur(14px);
+}
+body:not(.wg-game-page) :where(.sidebar,.side-nav,.admin-sidebar,.bottom-nav,.player-bottom-nav,.home-bottom-nav,.player-nav){
+ color:var(--game-text)!important;
+ background:linear-gradient(180deg,#171c20 0%,#11171b 100%)!important;
+ border-color:#394146!important;
+}
+/* Text hierarchy and brand accents. */
+body:not(.wg-game-page) :where(h1,h2,h3,h4,h5,h6,strong,b,.section-heading,.page-heading,.account-section-heading){color:#f5f3ed}
+body:not(.wg-game-page) :where(p,small,.muted,.subtitle,.field-hint,.fineprint,.description,.helper-text){color:#a6adb0}
+body:not(.wg-game-page) :where(a,.text-link,.back-link,.wg-back,.gold,.eyebrow,.page-caption,.wg-kicker,.balance-unit){color:var(--game-gold-bright)}
+body:not(.wg-game-page) :where(.brand-mark,.wg-mark,.avatar,.account-avatar){
+ color:#282113!important;background:linear-gradient(145deg,#f2d99b,#d9b66a 58%,#a77b36)!important;
+ border:1px solid #f0d99b!important;border-radius:9px!important;
+ box-shadow:inset 0 1px 0 #fff8, inset 0 -3px 5px #68411144,0 5px 14px #0006!important;
+}
+/* Buttons: graphite secondary controls by default; the main action is Play's brushed-gold confirm treatment. */
+body:not(.wg-game-page) :where(button,.btn,.button,.action-button,.wg-button,.account-action,.quick-action,.wallet-action,.wallet-choice,.nav-item,.player-nav-item){
+ color:#d5d6d1;border:1px solid #ffffff1b;border-radius:11px;
+ background:linear-gradient(145deg,#343b3e,#252b2f);
+ box-shadow:inset 0 1px 0 #ffffff18,0 4px 10px #0003;
+ transition:transform .16s ease,filter .16s ease,border-color .16s ease;
+}
+body:not(.wg-game-page) :where(.primary,.primary-button,.btn-primary,.button-primary,.wg-button-gold,.wg-button-primary,.deposit-btn,.wallet-deposit,.submit-btn,.login-btn,.register-btn,.claim-btn,.confirm-btn,.modal-ok,.primary-action,.play-now){
+ color:#282113!important;border:1px solid #f0d99b!important;
+ background:linear-gradient(115deg,#ecd393 0%,#d9b66a 52%,#c39a50 100%)!important;
+ box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 0 #8b682d44,0 5px 16px #c49a5030!important;
+ font-weight:800;
+}
+body:not(.wg-game-page) :where(.secondary,.secondary-button,.btn-secondary,.button-secondary,.wg-button-quiet,.wg-button-outline,.cancel-btn,.back-button,.reset-btn){
+ color:#d5d6d1!important;background:linear-gradient(145deg,#343b3e,#252b2f)!important;
+ border:1px solid #ffffff1b!important;box-shadow:inset 0 1px 0 #ffffff18,0 4px 10px #0003!important;
+}
+body:not(.wg-game-page) :where(.danger,.btn-danger,.delete-btn,.remove-btn,.logout-btn){
+ color:#f5dfe0!important;background:linear-gradient(145deg,#713b40,#4b292e)!important;border:1px solid #a9565d!important;
+}
+body:not(.wg-game-page) :where(button:disabled,[aria-disabled="true"]){opacity:.55!important;filter:saturate(.65)}
+body:not(.wg-game-page) :where(button:not(:disabled),a.btn,.account-action,.quick-action):hover{filter:brightness(1.08);transform:translateY(-1px)}
+body:not(.wg-game-page) :where(button:not(:disabled),a.btn,.account-action,.quick-action):active{transform:translateY(1px) scale(.99);filter:brightness(.98)}
+/* Tabs and navigation: graphite at rest, brushed gold when selected, matching Play's active stake and history states. */
+body:not(.wg-game-page) :where(.tab,.wg-tab,.nav-item,.player-nav-item,.nav-link,.filter-tab){
+ color:#aeb5b5;background:#171c1f;border:1px solid #ffffff12;
+}
+body:not(.wg-game-page) :where(.tab.active,.wg-tab.active,.nav-item.active,.player-nav-item.active,.player-nav-item.is-active,.nav-link.active,.filter-tab.active,[aria-current="page"]){
+ color:#282113!important;background:linear-gradient(145deg,#e5c982,#b68b43)!important;
+ border-color:#d9b66a!important;box-shadow:inset 0 1px 0 #fff8,0 5px 14px #0004!important;
+}
+/* Inputs and form controls match Play's dark graphite fields and gold focus ring. */
+body:not(.wg-game-page) :where(input:not([type=checkbox]):not([type=radio]),select,textarea,.form-control,.wg-input){
+ color:#f5f3ed!important;background:#171c1f!important;border:1px solid #394146!important;border-radius:10px!important;
+ box-shadow:inset 0 2px 5px #0004!important;
+}
+body:not(.wg-game-page) :where(input,select,textarea,.form-control,.wg-input):focus{outline:none!important;border-color:#d9b66a!important;box-shadow:0 0 0 3px #d9b66a24!important}
+body:not(.wg-game-page) :where(input,textarea)::placeholder{color:#879092!important}
+body:not(.wg-game-page) input[type=checkbox],body:not(.wg-game-page) input[type=radio]{accent-color:#d9b66a}
+/* Modal and popup treatment mirrors Play's stake sheet and result modal. */
+body:not(.wg-game-page) :where(.modal-backdrop,.dialog-backdrop,.popup-backdrop,.overlay){background:#090c0ddd!important;backdrop-filter:blur(7px)}
+body:not(.wg-game-page) :where(.modal,.dialog,.modal-content,.dialog-content,.popup,.popup-content,.stake-popup){
+ border:1px solid #d9b66a55!important;border-radius:20px!important;
+ background:linear-gradient(145deg,#303638,#1c2225)!important;
+ box-shadow:0 24px 70px #0009!important;
+}
+body:not(.wg-game-page) :where(.modal-close,.dialog-close,.popup-close){background:none!important;color:#c4c6bf!important;border:0!important;box-shadow:none!important}
+/* Notices retain functional status meaning, using the same restrained green/red accents as Play. */
+body:not(.wg-game-page) :where(.success,.notice-success,.status-success,.live-pill,.live-indicator){color:#7bdbb1}
+body:not(.wg-game-page) :where(.error,.notice-error,.status-error,.danger-text){color:#e98b91}
+body:not(.wg-game-page) :where(.notice,.alert,.system-announcement,.info-banner){
+ color:#f2e9d3!important;background:linear-gradient(145deg,#292d2e,#202629)!important;
+ border:1px solid #d9b66a55!important;border-radius:12px!important;
+}
+body:not(.wg-game-page) hr,body:not(.wg-game-page) :where(.divider,.section-divider){border-color:#ffffff18!important}
+:focus-visible{outline:2px solid #f0d99b!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){body:not(.wg-game-page) :where(button,a,.btn,.wg-button){transition:none!important}}
+
+/* --------------------------------------------------------------------------
+   Phase 2: page-specific surfaces and dialogs.
+   These rules close gaps found in the actual Home, Account, Wallet, Admin,
+   Agent, Help and history markup. Play is deliberately excluded by the
+   stylesheet link strategy; do not add this file to play.html.
+   -------------------------------------------------------------------------- */
+
+/* Page roots and shells */
+body:not(.wg-game-page) :where(.wingo-home,.win-home,.player-account-page,.wg-wallet-page,.wg-transaction-page,.page-shell,.agent-wrap,.app-shell){
+  color:var(--game-text)!important;
+}
+body:not(.wg-game-page) :where(.page-card,.help-card,.faq-item,.agent-card,.agent-report-panel,.agent-report-summary,.agent-report-stats,.agent-stats,.agent-section-note,.home-play-card,.home-info-strip,.home-feature-grid,.home-shortcuts,.promo-list,.feature-card,.shortcut,.home-balance,.home-welcome,.wg-action-card,.wg-eligibility-panel,.wg-service-panel,.wg-instructions,.wg-info-note,.wg-security-note,.wg-wallet-security-note,.wg-saved-bank,.wg-request-list,.wg-alert,.wg-panel,.wg-balance-card,.wg-wallet-hero-card,.wg-transaction-overview,.wg-transaction-list-section,.wg-transaction-controls,.wg-transaction-list,.account-reference-header,.account-reference-list,.account-reference-service,.account-history-tile,.account-history-grid,.account-service-grid,.account-shortcuts,.account-feedback-reference){
+  color:var(--game-text)!important;
+  border-color:#394146!important;
+}
+
+/* Home: remove the legacy orange, blue, mint and rose decorative surfaces. */
+body:not(.wg-game-page) :where(.home-welcome,.home-play-card){
+  background:radial-gradient(circle at 88% 12%,#d9b66a18 0,transparent 38%),linear-gradient(125deg,#34312a 0%,#252a2c 48%,#202629 100%)!important;
+  border:1px solid #d9b66a55!important;
+  box-shadow:var(--game-shadow)!important;
+}
+body:not(.wg-game-page) :where(.home-balance,.home-info-strip,.shortcut,.feature-card,.promo-card){
+  background:linear-gradient(145deg,#252b2f 0%,#1f2428 100%)!important;
+  border:1px solid #394146!important;
+  box-shadow:var(--game-shadow)!important;
+}
+body:not(.wg-game-page) :where(.promo-gold,.promo-violet,.promo-red,.promo-blue){
+  background:linear-gradient(145deg,#34312a 0%,#292b2a 48%,#202629 100%)!important;
+}
+body:not(.wg-game-page) :where(.shortcut-icon,.icon-wallet,.icon-invite,.icon-results,.shortcut-icon.blue,.shortcut-icon.orange,.shortcut-icon.mint,.shortcut-icon.rose,.info-symbol,.home-icon-button){
+  color:var(--game-gold-bright)!important;
+  background:linear-gradient(145deg,#454039 0%,#282d2f 100%)!important;
+  border:1px solid #d9b66a55!important;
+  box-shadow:inset 0 1px 0 #ffffff20,0 5px 12px #0004!important;
+}
+body:not(.wg-game-page) :where(.home-welcome h1,.home-brand-accent,.home-balance strong,.home-balance a,.promo-kicker,.promo-cta,.home-section-head>a,.bonus-link){color:var(--game-gold-bright)!important}
+body:not(.wg-game-page) :where(.home-bottom-nav,.home-topbar,.home-header){background:rgba(10,19,34,.96)!important;border-color:#394146!important}
+
+/* Account header and account service tiles. */
+body.player-account-page:not(.wg-game-page) .account-reference-header{
+  background:radial-gradient(circle at 85% 5%,#e4c77b20 0,transparent 38%),linear-gradient(118deg,#34312a 0%,#252a2c 46%,#202629 100%)!important;
+  border:1px solid #d9b66a55!important;
+  border-radius:0 0 20px 20px!important;
+  box-shadow:var(--game-shadow)!important;
+}
+body.player-account-page:not(.wg-game-page) .account-reference-header :where(h1,p,small,.account-member-tag,.account-uid,.account-uid span){color:var(--game-text)!important}
+body.player-account-page:not(.wg-game-page) .account-reference-header .account-member-tag{border:1px solid #d9b66a66!important;background:#d9b66a18!important;color:var(--game-gold-bright)!important}
+body.player-account-page:not(.wg-game-page) .account-reference-balance{
+  background:linear-gradient(118deg,#34312a 0%,#252a2c 46%,#202629 100%)!important;
+  border:1px solid #d9b66a55!important;box-shadow:var(--game-shadow)!important;color:var(--game-text)!important;
+}
+body.player-account-page:not(.wg-game-page) :where(.account-history-tile,.account-reference-list>a,.account-reference-list>button,.account-service-grid>a,.account-service-grid>button){
+  color:var(--game-text)!important;background:linear-gradient(145deg,#252b2f,#1f2428)!important;
+  border:1px solid #394146!important;box-shadow:inset 0 1px 0 #ffffff0c,0 7px 18px #0003!important;
+}
+body.player-account-page:not(.wg-game-page) :where(.tile-icon,.shortcut-icon){
+  color:var(--game-gold-bright)!important;background:linear-gradient(145deg,#454039,#282d2f)!important;border:1px solid #d9b66a55!important;
+}
+body.player-account-page:not(.wg-game-page) .account-reference-logout{color:#f0d99b!important;background:linear-gradient(145deg,#343b3e,#252b2f)!important;border:1px solid #ffffff1b!important}
+
+/* Wallet service panels, metrics, eligibility and saved bank details. */
+body:not(.wg-game-page) :where(.wg-wallet-hero-card,.wg-balance-card,.wg-balance-strip,.wg-eligibility-hero,.wg-eligibility-panel,.wg-metric,.wg-legacy-metric,.wg-action-card,.wg-service-panel,.wg-instructions,.wg-saved-bank){
+  background:linear-gradient(145deg,#252b2f 0%,#1f2428 100%)!important;
+  border:1px solid #394146!important;box-shadow:var(--game-shadow)!important;color:var(--game-text)!important;
+}
+body:not(.wg-game-page) :where(.wg-wallet-hero-card,.wg-balance-card,.wg-balance-strip,.wg-eligibility-hero){
+  background:linear-gradient(118deg,#34312a 0%,#252a2c 46%,#202629 100%)!important;border-color:#d9b66a55!important;
+}
+body:not(.wg-game-page) :where(.wg-action-icon,.wg-icon-disc,.wg-eligibility-mark,.wg-balance-symbol,.wg-wallet-hero-orb){
+  color:var(--game-gold-bright)!important;background:linear-gradient(145deg,#454039,#282d2f)!important;border:1px solid #d9b66a55!important;
+}
+body:not(.wg-game-page) :where(.wg-section-heading,.wg-wallet-section-title,.wg-page-intro,.wg-panel-heading){color:var(--game-text)!important}
+body:not(.wg-game-page) :where(.wg-alert,.wg-info-note,.wg-security-note,.wg-wallet-security-note,.wg-saved-bank){border-color:#d9b66a55!important}
+body:not(.wg-game-page) .wg-saved-bank{background:linear-gradient(145deg,#292d2e,#202629)!important;color:#f2e9d3!important}
+body:not(.wg-game-page) .wg-saved-bank :where(small,p){color:#a6adb0!important}
+body:not(.wg-game-page) :where(.request-row,.wg-request-list .request-row){background:linear-gradient(145deg,#252b2f,#1f2428)!important;border-color:#394146!important}
+body:not(.wg-game-page) :where(.request-row strong,.wg-request-list .request-row strong){color:#f0d99b!important}
+
+/* Dialogs: native Account dialogs and custom Admin modal layers. */
+body:not(.wg-game-page) dialog.account-dialog{
+  color:var(--game-text)!important;background:linear-gradient(145deg,#303638 0%,#1c2225 100%)!important;
+  border:1px solid #d9b66a66!important;border-radius:20px!important;
+  box-shadow:0 24px 70px #0009!important;padding:24px!important;
+  max-width:min(92vw,480px)!important;
+}
+body:not(.wg-game-page) dialog.account-dialog::backdrop{background:#090c0ddd!important;backdrop-filter:blur(7px)}
+body:not(.wg-game-page) :where(.employee-modal-card,.player-profile-card){
+  color:var(--game-text)!important;background:linear-gradient(145deg,#303638 0%,#1c2225 100%)!important;
+  border:1px solid #d9b66a66!important;border-radius:20px!important;box-shadow:0 24px 70px #0009!important;
+}
+body:not(.wg-game-page) .employee-modal{background:#090c0ddd!important;backdrop-filter:blur(7px)}
+body:not(.wg-game-page) :where(.employee-modal-card .permission-grid label,.employee-modal-card .employee-status){
+  color:#e5e2d9!important;background:#171c1f!important;border-color:#394146!important;
+}
+body:not(.wg-game-page) :where(.dialog-close,.employee-modal-card .secondary){color:#f0d99b!important}
+
+/* Tables, filters, empty states and help accordions. */
+body:not(.wg-game-page) :where(.table-panel,.table-wrap,.table-container,.agent-table-wrap,.page-table-wrap){
+  background:linear-gradient(145deg,#252b2f,#1f2428)!important;border:1px solid #394146!important;border-radius:14px!important;
+}
+body:not(.wg-game-page) :where(th,.table-head,.table-header){color:#f0d99b!important;background:#171c1f!important;border-color:#394146!important}
+body:not(.wg-game-page) :where(td,tr,.table-row){border-color:#394146!important}
+body:not(.wg-game-page) :where(.faq-item,.help-card,.help-note){background:linear-gradient(145deg,#252b2f,#1f2428)!important;border:1px solid #394146!important;border-radius:14px!important}
+body:not(.wg-game-page) :where(.page-empty,.empty,.empty-state,.empty-card){color:#a6adb0!important}
+body:not(.wg-game-page) :where(.filter-row,.filter-row input,.filter-row select,.agent-filters,.agent-search){border-color:#394146!important}
+
+/* Shared navigation, controls and accessible focus states. */
+body:not(.wg-game-page) :where(.bottom-nav,.wg-bottom-nav,.player-bottom-nav,.home-bottom-nav){
+  background:linear-gradient(180deg,#171c20 0%,#11171b 100%)!important;border-color:#394146!important;
+  box-shadow:0 -8px 24px #0005!important;
+}
+body:not(.wg-game-page) :where(.bottom-nav .nav-item,.wg-bottom-nav a,.home-bottom-nav .nav-item){color:#aeb5b5!important}
+body:not(.wg-game-page) :where(.bottom-nav .nav-item.active,.wg-bottom-nav a.active,.home-bottom-nav .nav-item.active){color:#f0d99b!important}
+body:not(.wg-game-page) :where(.wg-button,.wg-button-primary,.primary-button,.primary,.confirm-btn,.play-now,.wg-button-primary){
+  color:#282113!important;background:linear-gradient(115deg,#ecd393 0%,#d9b66a 52%,#c39a50 100%)!important;
+  border:1px solid #f0d99b!important;box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 0 #8b682d44,0 5px 16px #c49a5030!important;
+}
+body:not(.wg-game-page) :where(.wg-button-secondary,.wg-button-quiet,.secondary-button,.secondary,.text-button,.text-btn){
+  color:#d5d6d1!important;background:linear-gradient(145deg,#343b3e,#252b2f)!important;border:1px solid #ffffff1b!important;
+}
+body:not(.wg-game-page) :where(.wg-kicker,.page-caption,.page-heading,.page-intro h1,.page-intro h2,.page-intro h3){color:#f0d99b!important}
+body:not(.wg-game-page) :where(.page-topbar,.topbar,.pagebar){background:rgba(10,19,34,.96)!important;border-color:#ffffff16!important}
+
+@media(max-width:600px){
+  body:not(.wg-game-page) dialog.account-dialog{width:calc(100vw - 28px);max-width:none;padding:20px!important}
+}
+
+
+/* Phase 3 review: bring the Account "Enter wallet" link in line with Play's
+   raised gold primary action. Backgrounds are intentionally not touched. */
+body.player-account-page:not(.wg-game-page) .account-balance-line>a{
+  color:#282113!important;
+  border:1px solid #f0d99b!important;
+  background:linear-gradient(115deg,#ecd393 0%,#d9b66a 52%,#c39a50 100%)!important;
+  box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 0 #8b682d44,0 5px 16px #c49a5030!important;
+  font-weight:800!important;
+}

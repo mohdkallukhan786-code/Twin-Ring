@@ -1,0 +1,6 @@
+After adding player-pages.css and updating the HTML references, delete these obsolete standalone files from the repository:
+public/css/referrals.css
+public/css/results-history-upgrade.css
+public/css/wallet-subpage.css
+
+Their page-specific rules are now included in public/css/player-pages.css.
